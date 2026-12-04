@@ -21,14 +21,14 @@ class Mech {
     this.parts = {};
     for (const k of PART_KEYS) {
       const m = chassis.hp[k];
-      this.parts[k] = { hp: m, max: m, alive: true, flash: 0 };
+      this.parts[k] = { hp: m, max: m, alive: true, flash: 0, calm: 99 };
     }
     this.weapons = chassis.weapons.map(([id, mount], i) => {
       const d = WEAPONS[id];
       return {
         id, def: d, mount, part: MOUNTS[mount].part, idx: i,
         hp: d.hp, max: d.hp, cd: rand(0, 0.4), ammo: d.ammo || Infinity,
-        alive: true, flash: 0, fired: 0,
+        alive: true, flash: 0, fired: 0, calm: 99,
       };
     });
     this.heat = 0;
@@ -82,6 +82,10 @@ class Mech {
 
   update(dt, input, opp, game) {
     for (const k of PART_KEYS) this.parts[k].flash = Math.max(0, this.parts[k].flash - dt);
+    if (this.alive) {
+      for (const k of PART_KEYS) this.repair(this.parts[k], dt);
+      for (const w of this.weapons) this.repair(w, dt);
+    }
     for (const w of this.weapons) {
       w.cd = Math.max(0, w.cd - dt);
       w.flash = Math.max(0, w.flash - dt);
@@ -149,6 +153,13 @@ class Mech {
     if (opp) this.facing = opp.x >= this.x ? 1 : -1;
   }
 
+  // Heal anything still standing that has not been hit for a while.
+  repair(p, dt) {
+    p.calm += dt;
+    p.repairing = p.alive && p.hp < p.max && p.calm >= REPAIR.delay;
+    if (p.repairing) p.hp = Math.min(p.max, p.hp + p.max * REPAIR.rate * dt);
+  }
+
   canFire(w) {
     return this.alive && this.shutdown <= 0 && w.alive && w.cd <= 0 && w.ammo > 0;
   }
@@ -172,6 +183,7 @@ class Mech {
   damageWeapon(w, dmg, game) {
     w.hp -= dmg;
     w.flash = 0.15;
+    w.calm = 0;
     if (w.hp <= 0) {
       const over = -w.hp;
       w.hp = 0;
@@ -189,6 +201,7 @@ class Mech {
     }
     p.hp -= dmg;
     p.flash = 0.12;
+    p.calm = 0;
     if (p.hp > 0) return;
 
     const over = -p.hp;

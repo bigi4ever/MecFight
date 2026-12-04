@@ -523,7 +523,7 @@ function drawDoll(ctx, m, cx, fy, sc) {
     ctx.fillStyle = hpColor(p.hp / p.max, p.alive);
     if (p.flash > 0) ctx.fillStyle = '#ffffff';
     ctx.fillRect(r.x, r.y, r.w, r.h);
-    ctx.strokeStyle = '#120e0d';
+    ctx.strokeStyle = p.repairing && Math.sin(performance.now() / 160) > 0 ? '#c8ffd8' : '#120e0d';
     ctx.strokeRect(r.x, r.y, r.w, r.h);
     if (!p.alive) {
       ctx.strokeStyle = '#ef6a4c';
@@ -569,6 +569,7 @@ function drawStatus(ctx, m, x, y, isPlayer) {
       const yy = y + 50 + i * 17;
       txt(ctx, PARTS[k].name, cr, yy, 13, '#cfc4b6', 'right', 400);
       txt(ctx, p.alive ? String(Math.ceil(p.hp)) : '✕', cr - 62, yy, 13, hpColor(p.hp / p.max, p.alive), 'right', 700);
+      if (p.repairing) txt(ctx, '+', cr - 92, yy, 13, '#8fffb0', 'right', 800);
     });
   });
   const hf = m.heat / m.c.heatMax;
