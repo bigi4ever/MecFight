@@ -214,12 +214,30 @@ function drawHead(ctx, m, r, c, t) {
   ctx.strokeStyle = c.trim; ctx.lineWidth = 2;
   const ax = f > 0 ? x + w * 0.15 : x + w * 0.85;
   ctx.beginPath(); ctx.moveTo(ax, y); ctx.lineTo(ax - f * 4, y - 13 * m.s); ctx.stroke();
-  poly(ctx, [x + k, y, x + w - k, y, x + w, y + k, x + w, y + h, x, y + h, x, y + k]);
+  const style = m.c.head || 'visor';
+  if (style === 'dome') {
+    ctx.beginPath();
+    ctx.moveTo(x, y + h); ctx.lineTo(x, y + h * 0.5);
+    ctx.quadraticCurveTo(x, y - h * 0.15, x + w / 2, y - h * 0.15);
+    ctx.quadraticCurveTo(x + w, y - h * 0.15, x + w, y + h * 0.5);
+    ctx.lineTo(x + w, y + h); ctx.closePath();
+  } else {
+    poly(ctx, [x + k, y, x + w - k, y, x + w, y + k, x + w, y + h, x, y + h, x, y + k]);
+  }
   fillShade(ctx, x, y, w, h, c);
-  const vx = f > 0 ? x + w * 0.38 : x + w * 0.08;
   ctx.fillStyle = m.alive ? m.pal.glow : '#3a3030';
   if (m.alive && m.shutdown > 0 && Math.sin(t * 20) > 0) ctx.fillStyle = '#3a3030';
-  ctx.fillRect(vx, y + h * 0.34, w * 0.54, h * 0.24);
+  if (style === 'dome') {
+    ctx.beginPath(); ctx.arc(x + w / 2 + f * w * 0.14, y + h * 0.42, w * 0.16, 0, TAU); ctx.fill();
+  } else if (style === 'slit') {
+    ctx.fillRect(x + w * 0.08, y + h * 0.42, w * 0.84, h * 0.12);
+  } else if (style === 'twin') {
+    const ex = x + w / 2 + f * w * 0.1;
+    ctx.fillRect(ex - w * 0.3, y + h * 0.36, w * 0.2, h * 0.2);
+    ctx.fillRect(ex + w * 0.1, y + h * 0.36, w * 0.2, h * 0.2);
+  } else {
+    ctx.fillRect(f > 0 ? x + w * 0.38 : x + w * 0.08, y + h * 0.34, w * 0.54, h * 0.24);
+  }
 }
 
 function drawArm(ctx, m, r, c) {
@@ -271,12 +289,26 @@ function drawWeapon(ctx, m, w, r) {
     rrect(ctx, r.x, r.y, r.w, r.h, 4);
     ctx.fillStyle = body; ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#151213';
-    for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) {
-      ctx.beginPath(); ctx.arc(r.x + r.w * (0.22 + i * 0.28), r.y + r.h * (0.32 + j * 0.38), r.w * 0.08, 0, TAU); ctx.fill();
+    const cols = d.count === 4 ? 2 : 3;
+    for (let i = 0; i < cols; i++) for (let j = 0; j < 2; j++) {
+      ctx.beginPath(); ctx.arc(r.x + r.w * (cols === 2 ? 0.3 + i * 0.4 : 0.22 + i * 0.28), r.y + r.h * (0.32 + j * 0.38), r.w * (cols === 2 ? 0.11 : 0.08), 0, TAU); ctx.fill();
     }
+    if (d.homing) { ctx.fillStyle = '#ffd34d'; ctx.fillRect(r.x + 3, r.y + r.h - 5, r.w - 6, 2); }
     ctx.fillStyle = lite; ctx.fillRect(r.x + 3, r.y + 2, r.w - 6, 2);
+  } else if (d.type === 'mortar') {
+    ctx.fillStyle = dark;
+    ctx.fillRect(r.x + r.w * 0.3, r.y - r.h * 0.5, r.w * 0.4, r.h * 0.7);
+    ctx.strokeRect(r.x + r.w * 0.3, r.y - r.h * 0.5, r.w * 0.4, r.h * 0.7);
+    ctx.fillStyle = '#151213';
+    ctx.fillRect(r.x + r.w * 0.36, r.y - r.h * 0.5, r.w * 0.28, 3);
+    rrect(ctx, r.x, r.y, r.w, r.h, 4);
+    ctx.fillStyle = body; ctx.fill(); ctx.stroke();
+    ctx.fillStyle = lite; ctx.fillRect(r.x + 3, r.y + 3, r.w - 6, 2);
   } else {
-    if (d.type === 'beam') barrel(r.w * 0.8, r.h * 0.26);
+    if (d.type === 'beam') barrel(r.w * 0.8, r.h * (d.width > 5 ? 0.38 : 0.26));
+    else if (d.type === 'flame') { barrel(r.w * 0.6, r.h * 0.3); barrel(r.w * 0.25, r.h * 0.5, 0); }
+    else if (d.type === 'scatter') { barrel(r.w * 0.7, r.h * 0.5); }
+    else if (d.type === 'plasma') { barrel(r.w * 0.75, r.h * 0.34); }
     else if (d.type === 'shell') { barrel(r.w * 0.85, r.h * 0.36); barrel(r.w * 0.2, r.h * 0.5, 0); }
     else if (d.type === 'bullet') { barrel(r.w * 0.9, r.h * 0.14, -r.h * 0.14); barrel(r.w * 0.9, r.h * 0.14, r.h * 0.14); }
     else if (d.type === 'slug') { barrel(r.w * 1.1, r.h * 0.12, -r.h * 0.16); barrel(r.w * 1.1, r.h * 0.12, r.h * 0.16); }
@@ -286,6 +318,16 @@ function drawWeapon(ctx, m, w, r) {
     if (d.type === 'beam' || d.type === 'slug') {
       ctx.fillStyle = d.type === 'slug' ? '#7fd8ff' : d.color;
       ctx.fillRect(r.x + r.w * 0.3, cy - 2, r.w * 0.4, 4);
+    } else if (d.type === 'plasma') {
+      ctx.fillStyle = '#c9a2ff';
+      for (let i = 0; i < 3; i++) ctx.fillRect(r.x + r.w * (0.22 + i * 0.22), r.y + 5, 3, r.h - 10);
+    } else if (d.type === 'flame' && m.alive) {
+      const mz = m.muzzle(w);
+      ctx.fillStyle = '#7fc8ff';
+      ctx.beginPath(); ctx.arc(mz.x, mz.y, 2.5, 0, TAU); ctx.fill();
+    } else if (d.type === 'scatter') {
+      ctx.fillStyle = '#151213';
+      ctx.fillRect(r.x + r.w * 0.2, cy - 1, r.w * 0.6, 2);
     }
   }
   if (w.hp / w.max < 0.5) {
@@ -386,6 +428,8 @@ function drawEffects(ctx, g) {
       ctx.strokeStyle = '#1a1414'; ctx.lineWidth = 1.5;
       ctx.strokeRect(-p.w / 2, -p.h / 2, p.w, p.h);
       ctx.restore();
+    } else if (p.type === 'fire') {
+      continue;
     } else if (p.type === 'dust') {
       ctx.fillStyle = `rgba(190,150,110,${0.4 * a})`;
       ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (2 - a), 0, TAU); ctx.fill();
@@ -403,13 +447,23 @@ function drawEffects(ctx, g) {
     ctx.globalAlpha = Math.max(0, 1 - k);
     ctx.fillStyle = '#ffe9b0';
     ctx.beginPath(); ctx.arc(e.x, e.y, r * 0.55, 0, TAU); ctx.fill();
-    ctx.fillStyle = 'rgba(255,140,60,0.8)';
+    ctx.fillStyle = e.color === '#b98cff' ? 'rgba(170,120,255,0.8)' : 'rgba(255,140,60,0.8)';
     ctx.beginPath(); ctx.arc(e.x, e.y, r, 0, TAU); ctx.fill();
     ctx.globalAlpha = 1;
   }
 
   for (const p of g.shots) {
-    if (p.kind === 'missile') {
+    if (p.kind === 'mortar') {
+      ctx.fillStyle = '#2a2524';
+      ctx.beginPath(); ctx.arc(p.x, p.y, 5, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#ffb46b';
+      ctx.beginPath(); ctx.arc(p.x, p.y, 2, 0, TAU); ctx.fill();
+    } else if (p.kind === 'plasma') {
+      const gl = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, 14);
+      gl.addColorStop(0, '#ffffff'); gl.addColorStop(0.35, '#c9a2ff'); gl.addColorStop(1, 'rgba(150,90,255,0)');
+      ctx.fillStyle = gl;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 14, 0, TAU); ctx.fill();
+    } else if (p.kind === 'missile') {
       const ang = Math.atan2(p.vy, p.vx);
       ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(ang);
       ctx.fillStyle = '#ffcf7a'; ctx.fillRect(-14, -2, 6, 4);
@@ -425,6 +479,12 @@ function drawEffects(ctx, g) {
   }
 
   ctx.globalCompositeOperation = 'lighter';
+  for (const p of g.particles) {
+    if (p.type !== 'fire') continue;
+    const a = Math.max(0, p.life / p.max);
+    ctx.fillStyle = p.hue === 'plasma' ? `rgba(170,120,255,${0.5 * a})` : a > 0.6 ? `rgba(255,230,150,${a})` : `rgba(255,${(90 + 140 * a) | 0},40,${a * 0.8})`;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (1.6 - a * 0.6), 0, TAU); ctx.fill();
+  }
   for (const b of g.beams) {
     const a = b.life / b.max;
     ctx.strokeStyle = b.color; ctx.globalAlpha = a * 0.6; ctx.lineWidth = b.width * 2.5;
@@ -450,9 +510,10 @@ function panel(ctx, x, y, w, h) {
 }
 
 function drawDoll(ctx, m, cx, fy, sc) {
+  const xs = sc * (m.c.xs || 1);
   const box = (L) => {
-    let x = L[0] * sc;
-    const y = L[1] * sc, w = L[2] * sc, h = L[3] * sc;
+    let x = L[0] * xs;
+    const y = L[1] * sc, w = L[2] * xs, h = L[3] * sc;
     if (m.facing < 0) x = -(x + w);
     return { x: cx + x, y: fy + y, w, h };
   };

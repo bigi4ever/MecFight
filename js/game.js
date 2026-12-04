@@ -12,7 +12,7 @@
     player: null, enemy: null, pilot: null,
     shots: [], beams: [], particles: [], booms: [], floaters: [], msgs: [], pending: [],
     aim: { x: 900, y: 470 }, hover: null, shake: 0, time: 0, endT: -1, stats: null,
-    sel: { chassis: 1, enemy: 'random', diff: 'normal' },
+    sel: { chassis: 3, enemy: 'random', diff: 'normal' },
 
     msg(text, color) {
       this.msgs.push({ text, color: color || '#f3ebdf', life: 3.2 });
@@ -54,7 +54,38 @@
         return;
       }
 
+      if (d.type === 'flame') {
+        // Short stream: stops at the weapon's range, also heats whatever it touches.
+        const dx = ax - mx, dy = ay - my, L = Math.hypot(dx, dy) || 1;
+        const reach = Math.min(L, d.range);
+        const e = { x: mx + dx / L * reach, y: my + dy / L * reach };
+        const a = Math.random() * TAU, r = spread * Math.sqrt(Math.random());
+        e.x += Math.cos(a) * r; e.y += Math.sin(a) * r;
+        if (impact(tgt, e.x, e.y, d.dmg, shooter, true)) tgt.heat += d.heatTarget;
+        for (let i = 0; i < 3; i++) {
+          const k = rand(0.8, 1.1) / 0.3;
+          addP({ type: 'fire', x: mx, y: my, vx: (e.x - mx) * k + rand(-30, 30), vy: (e.y - my) * k + rand(-30, 30), grav: -120, life: rand(0.25, 0.35), max: 0.35, size: rand(6, 10) });
+        }
+        Sfx.flame();
+        return;
+      }
+
+      if (d.type === 'mortar') {
+        const e = off();
+        const dist = Math.hypot(e.x - mx, e.y - my);
+        this.shots.push({
+          kind: 'mortar', arc: true, tgt, dmg: d.dmg, splash: d.splash, shooter, life: 6, done: false,
+          p0: { x: mx, y: my }, p2: e,
+          p1: { x: (mx + e.x) / 2, y: Math.min(my, e.y) - rand(320, 420) },
+          t: 0, dur: dist / d.speed + 0.6, x: mx, y: my, vx: 0, vy: -1,
+        });
+        Sfx.mortar();
+        return;
+      }
+
       if (d.type === 'missile') {
+        // Homing missiles lock onto the part or weapon under the reticle.
+        const lock = d.homing ? tgt.hitTest(ax, ay) : null;
         for (let i = 0; i < d.count; i++) {
           this.pending.push({
             t: i * 0.08,
@@ -64,7 +95,8 @@
               const sx = mx + rand(-6, 6);
               const dist = Math.hypot(e.x - sx, e.y - my);
               this.shots.push({
-                kind: 'missile', tgt, dmg: d.dmg, shooter, life: 5, done: false,
+                kind: 'missile', arc: true, tgt, dmg: d.dmg, shooter, life: 5, done: false,
+                lock, ox: (e.x - ax) * 0.5, oy: (e.y - ay) * 0.5,
                 p0: { x: sx, y: my }, p2: e,
                 p1: { x: (sx + e.x) / 2 + rand(-60, 60), y: Math.min(my, e.y) - rand(140, 240) },
                 t: 0, dur: dist / d.speed + 0.25, x: sx, y: my, vx: 0, vy: -1,
@@ -76,14 +108,20 @@
         return;
       }
 
-      const e = off();
-      const dx = e.x - mx, dy = e.y - my, L = Math.hypot(dx, dy) || 1;
-      this.shots.push({
-        kind: d.type, tgt, dmg: d.dmg, shooter, life: 3, done: false,
-        x: mx, y: my, vx: dx / L * d.speed, vy: dy / L * d.speed, len: L, trav: 0,
-      });
+      const n = d.type === 'scatter' ? d.count : 1;
+      for (let i = 0; i < n; i++) {
+        const e = off();
+        const dx = e.x - mx, dy = e.y - my, L = Math.hypot(dx, dy) || 1;
+        const sp = d.speed * (n > 1 ? rand(0.9, 1.1) : 1);
+        this.shots.push({
+          kind: d.type === 'scatter' ? 'pellet' : d.type, tgt, dmg: d.dmg, splash: d.splash, shooter, life: 3, done: false,
+          x: mx, y: my, vx: dx / L * sp, vy: dy / L * sp, len: L, trav: 0,
+        });
+      }
       if (d.type === 'shell') Sfx.cannon();
       else if (d.type === 'slug') Sfx.rail();
+      else if (d.type === 'scatter') Sfx.scatter();
+      else if (d.type === 'plasma') Sfx.plasma();
       else Sfx.mg();
     },
     onPartDestroyed(m, k) {
@@ -151,22 +189,63 @@
   }
   function boom(x, y, r) { G.booms.push({ x, y, r, life: 0.45, max: 0.45 }); smoke(x, y, r * 0.3); smoke(x, y, r * 0.25); }
 
-  function impact(tgt, x, y, dmg, shooter) {
+  function hitFx(tgt, x, y, dmg, shooter, quiet) {
+    if (!quiet) {
+      sparks(x, y, Math.round(3 + dmg * 1.4));
+      if (dmg >= 6) boom(x, y, 12 + dmg * 1.6);
+      if (dmg >= 1.5) {
+        G.floaters.push({
+          text: String(Math.round(dmg)), x: x + rand(-6, 6), y: y - 12, vy: -50, life: 0.9,
+          size: 14 + Math.min(10, dmg), color: tgt === G.player ? '#ff8a6a' : '#fff4cf',
+        });
+      }
+      Sfx.hit();
+    } else if (Math.random() < 0.3) sparks(x, y, 2);
+    if (tgt === G.player) { G.shake = Math.max(G.shake, quiet ? 1 : 2 + dmg * 0.4); G.stats.taken += dmg; }
+    if (shooter === G.player) { G.stats.hits++; G.stats.dealt += dmg; }
+  }
+
+  function impact(tgt, x, y, dmg, shooter, quiet) {
     if (!tgt.alive) return false;
     const h = tgt.hitTest(x, y);
     if (!h) return false;
     if (h.w) tgt.damageWeapon(h.w, dmg, G);
     else tgt.damagePart(h.k, dmg, G);
-    sparks(x, y, Math.round(3 + dmg * 1.4));
-    if (dmg >= 6) boom(x, y, 12 + dmg * 1.6);
-    G.floaters.push({
-      text: dmg < 1 ? dmg.toFixed(1) : String(Math.round(dmg)), x: x + rand(-6, 6), y: y - 12, vy: -50, life: 0.9,
-      size: 14 + Math.min(10, dmg), color: tgt === G.player ? '#ff8a6a' : '#fff4cf',
-    });
-    Sfx.hit();
-    if (tgt === G.player) { G.shake = Math.max(G.shake, 2 + dmg * 0.4); G.stats.taken += dmg; }
-    if (shooter === G.player) { G.stats.hits++; G.stats.dealt += dmg; }
+    hitFx(tgt, x, y, dmg, shooter, quiet);
     return true;
+  }
+
+  // Area damage: full damage to what was hit directly, less to everything else nearby.
+  const rectDist = (x, y, r) => Math.hypot(Math.max(r.x - x, 0, x - (r.x + r.w)), Math.max(r.y - y, 0, y - (r.y + r.h)));
+  function splash(tgt, x, y, dmg, radius, shooter, color) {
+    G.booms.push({ x, y, r: radius * 1.3, life: 0.5, max: 0.5, color });
+    smoke(x, y, radius * 0.4);
+    sparks(x, y, 16);
+    Sfx.boom();
+    if (!tgt.alive) return false;
+    const direct = tgt.hitTest(x, y);
+    const list = [];
+    for (const w of tgt.weapons) if (w.alive) { const d = rectDist(x, y, tgt.weaponRect(w)); if (d < radius) list.push({ w, d }); }
+    for (const k of PART_KEYS) if (tgt.parts[k].alive) { const d = rectDist(x, y, tgt.partRect(k)); if (d < radius) list.push({ k, d }); }
+    let total = 0;
+    for (const t of list) {
+      if (!tgt.alive) break;
+      const isDirect = direct && (direct.w ? direct.w === t.w : direct.k === t.k);
+      const amt = isDirect ? dmg : dmg * 0.4 * (1 - t.d / radius);
+      if (amt < 0.3) continue;
+      if (t.w) { if (t.w.alive) tgt.damageWeapon(t.w, amt, G); else continue; }
+      else if (tgt.parts[t.k].alive) tgt.damagePart(t.k, amt, G);
+      else continue;
+      total += amt;
+    }
+    if (total <= 0) return false;
+    hitFx(tgt, x, y, total, shooter, false);
+    return true;
+  }
+
+  function resolve(p) {
+    if (p.splash) return splash(p.tgt, p.x, p.y, p.dmg, p.splash, p.shooter, p.kind === 'plasma' ? '#b98cff' : null);
+    return impact(p.tgt, p.x, p.y, p.dmg, p.shooter);
   }
 
   function updateShots(dt) {
@@ -174,17 +253,25 @@
       const p = G.shots[i];
       p.life -= dt;
       let remove = false;
-      if (p.kind === 'missile' && !p.done) {
+      if (p.arc && !p.done) {
+        if (p.lock && p.tgt.alive) {
+          const L = p.lock;
+          const alive = L.w ? L.w.alive : p.tgt.parts[L.k].alive;
+          if (alive) {
+            const c = rectCenter(L.w ? p.tgt.weaponRect(L.w) : p.tgt.partRect(L.k));
+            p.p2 = { x: c.x + p.ox, y: c.y + p.oy };
+          }
+        }
         p.t += dt / p.dur;
         const t = Math.min(1, p.t), u = 1 - t;
         const nx = u * u * p.p0.x + 2 * u * t * p.p1.x + t * t * p.p2.x;
         const ny = u * u * p.p0.y + 2 * u * t * p.p1.y + t * t * p.p2.y;
         p.vx = (nx - p.x) / dt; p.vy = (ny - p.y) / dt;
         p.x = nx; p.y = ny;
-        if (Math.random() < 0.7) smoke(p.x, p.y, rand(3, 6), '170,160,150');
+        if (p.kind === 'missile' && Math.random() < 0.7) smoke(p.x, p.y, rand(3, 6), '170,160,150');
         if (p.t >= 1) {
           p.done = true;
-          if (impact(p.tgt, p.x, p.y, p.dmg, p.shooter)) remove = true;
+          if (resolve(p)) remove = true;
         }
       } else if (!p.done) {
         const step = Math.hypot(p.vx, p.vy) * dt;
@@ -192,16 +279,19 @@
           const k = (p.len - p.trav) / step;
           p.x += p.vx * dt * k; p.y += p.vy * dt * k;
           p.done = true;
-          if (impact(p.tgt, p.x, p.y, p.dmg, p.shooter)) remove = true;
+          if (resolve(p)) remove = true;
         } else {
           p.x += p.vx * dt; p.y += p.vy * dt; p.trav += step;
         }
       } else {
+        if (p.kind === 'mortar') p.vy += GRAVITY * 0.5 * dt;
         p.x += p.vx * dt; p.y += p.vy * dt;
         if (p.kind === 'missile' && Math.random() < 0.7) smoke(p.x, p.y, rand(3, 6), '170,160,150');
       }
+      if (p.kind === 'plasma' && Math.random() < 0.8) addP({ type: 'fire', x: p.x, y: p.y, vx: rand(-20, 20), vy: rand(-20, 20), grav: 0, life: 0.25, max: 0.25, size: rand(4, 7), hue: 'plasma' });
       if (!remove && p.y >= GROUND_Y) {
         for (let j = 0; j < 4; j++) dust(p.x, GROUND_Y - 2);
+        if (p.splash) { p.y = GROUND_Y - 4; resolve(p); }
         if (p.kind === 'shell' || p.kind === 'missile' || p.kind === 'slug') boom(p.x, GROUND_Y - 6, 16);
         remove = true;
       }

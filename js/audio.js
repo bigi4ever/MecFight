@@ -67,5 +67,9 @@ const Sfx = {
   hit()     { if (this.gate('hit', 40)) this.noise(0.08, 0.12, 2600); },
   boom()    { this.noise(0.7, 0.4, 700); this.tone(70, 0.5, 'sine', 0.2, -30); },
   alarm()   { this.tone(520, 0.18, 'square', 0.05); setTimeout(() => this.tone(390, 0.25, 'square', 0.05), 200); },
+  flame()   { if (this.gate('flame', 90)) this.noise(0.16, 0.06, 900); },
+  scatter() { this.noise(0.3, 0.3, 2400); this.tone(90, 0.15, 'triangle', 0.1, -40); },
+  plasma()  { this.tone(300, 0.4, 'sine', 0.08, -220); this.tone(620, 0.25, 'square', 0.025, 400); },
+  mortar()  { this.noise(0.2, 0.25, 600); this.tone(160, 0.2, 'sine', 0.12, -100); },
   land()    { this.noise(0.18, 0.15, 400); },
 };

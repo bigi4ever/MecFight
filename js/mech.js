@@ -46,9 +46,9 @@ class Mech {
 
   // World rect of a layout box; lift raises the upper body (walk bob / leg loss).
   box(r, lift = 0) {
-    const s = this.s;
-    let x = r[0] * s;
-    const y = r[1] * s, w = r[2] * s, h = r[3] * s;
+    const s = this.s, xs = s * (this.c.xs || 1);
+    let x = r[0] * xs;
+    const y = r[1] * s, w = r[2] * xs, h = r[3] * s;
     if (this.facing < 0) x = -(x + w);
     return { x: this.x + x, y: this.y + y - lift, w, h };
   }
@@ -57,6 +57,7 @@ class Mech {
   muzzle(w) {
     const r = this.weaponRect(w);
     if (w.def.type === 'missile') return { x: r.x + r.w / 2, y: r.y };
+    if (w.def.type === 'mortar') return { x: r.x + r.w / 2, y: r.y - r.h * 0.5 };
     return { x: r.x + r.w / 2 + this.facing * r.w * 1.2, y: r.y + r.h / 2 };
   }
   center() { return rectCenter(this.partRect('chest')); }

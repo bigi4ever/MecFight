@@ -41,37 +41,82 @@ const MOUNTS = {
   chest: { part: 'chest', r: [-13, -114, 26, 18] },
 };
 
-// type: beam = instant hit, shell/bullet/slug = travelling projectile, missile = arcing salvo
+// type: beam = instant hit, shell/bullet/slug = travelling projectile, missile = arcing salvo,
+// flame = short-range stream that also heats the target, scatter = shotgun pellets,
+// plasma = slow ball with area damage, mortar = high lobbed shell with area damage.
+// pref = the range an AI pilot likes to fight at with this weapon.
 const WEAPONS = {
-  laser:    { name: 'לייזר בינוני', type: 'beam',    dmg: 6,   cd: 1.1,  heat: 8,   spread: 7,  hp: 14, color: '#ff5b3d', width: 4 },
-  pulse:    { name: 'לייזר פולסים', type: 'beam',    dmg: 3,   cd: 0.5,  heat: 3.5, spread: 5,  hp: 11,  color: '#5fe6ff', width: 3 },
-  ac:       { name: 'תותח אוטומטי', type: 'shell',   dmg: 9,   cd: 1.7,  heat: 2.5, spread: 9,  hp: 16, speed: 1500, ammo: 40 },
-  mg:       { name: 'מקלע',         type: 'bullet',  dmg: 0.9, cd: 0.11, heat: 0.25, spread: 14, hp: 10, speed: 1900, ammo: 500 },
-  missiles: { name: 'מטח טילים',    type: 'missile', dmg: 2,   cd: 3.6,  heat: 7,   spread: 34, hp: 14, speed: 700, ammo: 16, count: 5 },
-  rail:     { name: 'תותח מסילה',   type: 'slug',    dmg: 16,  cd: 4,    heat: 3,   spread: 5,  hp: 18, speed: 3200, ammo: 14 },
+  laser:    { name: 'לייזר בינוני', type: 'beam',    dmg: 6,   cd: 1.1,  heat: 8,    spread: 7,  hp: 14, color: '#ff5b3d', width: 4, pref: 500 },
+  pulse:    { name: 'לייזר פולסים', type: 'beam',    dmg: 3,   cd: 0.5,  heat: 3.5,  spread: 5,  hp: 11, color: '#5fe6ff', width: 3, pref: 400 },
+  heavy:    { name: 'לייזר כבד',    type: 'beam',    dmg: 11,  cd: 2.2,  heat: 15,   spread: 6,  hp: 16, color: '#ff3d7a', width: 6, pref: 520 },
+  ac:       { name: 'תותח אוטומטי', type: 'shell',   dmg: 9,   cd: 1.7,  heat: 2.5,  spread: 9,  hp: 16, speed: 1500, ammo: 40, pref: 500 },
+  mg:       { name: 'מקלע',         type: 'bullet',  dmg: 0.9, cd: 0.11, heat: 0.25, spread: 14, hp: 10, speed: 1900, ammo: 500, pref: 340 },
+  scatter:  { name: 'תותח רסס',     type: 'scatter', dmg: 1.6, cd: 1.6,  heat: 4,    spread: 44, hp: 14, speed: 1700, ammo: 30, count: 7, pref: 280 },
+  missiles: { name: 'מטח טילים',    type: 'missile', dmg: 2,   cd: 3.6,  heat: 7,    spread: 34, hp: 14, speed: 700, ammo: 16, count: 5, pref: 650 },
+  srm:      { name: 'טילים מונחים', type: 'missile', dmg: 2.5, cd: 3,    heat: 5,    spread: 22, hp: 12, speed: 820, ammo: 14, count: 4, homing: true, pref: 450 },
+  rail:     { name: 'תותח מסילה',   type: 'slug',    dmg: 16,  cd: 4,    heat: 3,    spread: 5,  hp: 18, speed: 3200, ammo: 14, pref: 650 },
+  flamer:   { name: 'להביור',       type: 'flame',   dmg: 1.1, cd: 0.08, heat: 0.9,  spread: 16, hp: 12, range: 330, heatTarget: 2.2, pref: 230 },
+  plasma:   { name: 'מטול פלזמה',   type: 'plasma',  dmg: 12,  cd: 3,    heat: 12,   spread: 8,  hp: 16, speed: 650, splash: 46, pref: 450 },
+  mortar:   { name: 'מרגמה',        type: 'mortar',  dmg: 10,  cd: 4.5,  heat: 3,    spread: 26, hp: 14, speed: 520, ammo: 12, splash: 54, pref: 700 },
 };
 
+// xs = body width factor, head = head style (visor / dome / slit / twin).
 const CHASSIS = [
   {
-    id: 'barak', name: 'ברק', code: 'BRK-1', cls: 'קל', scale: 0.86,
+    id: 'barak', name: 'ברק', code: 'BRK-1', cls: 'קל', scale: 0.86, xs: 0.95, head: 'twin',
     speed: 270, jet: 1.25, dissip: 16, heatMax: 100,
-    hp: { head: 18, chest: 56, larm: 30, rarm: 30, lleg: 38, rleg: 38 },
+    hp: { head: 28, chest: 56, larm: 30, rarm: 30, lleg: 38, rleg: 38 },
     weapons: [['laser', 'rarm'], ['pulse', 'larm'], ['mg', 'chest']],
     desc: 'מהיר וזריז. קשה לפגוע בו, אבל הוא לא סופג הרבה.',
   },
   {
-    id: 'oz', name: 'עוז', code: 'OZ-3', cls: 'בינוני', scale: 1,
+    id: 'tzel', name: 'צל', code: 'TSL-2', cls: 'קל', scale: 0.82, xs: 0.9, head: 'slit',
+    speed: 250, jet: 1.35, dissip: 15, heatMax: 100,
+    hp: { head: 26, chest: 48, larm: 26, rarm: 26, lleg: 34, rleg: 34 },
+    weapons: [['rail', 'rarm'], ['pulse', 'larm']],
+    desc: 'צלף קל עם תותח מסילה. מסוכן מרחוק, שביר מקרוב.',
+  },
+  {
+    id: 'netz', name: 'נץ', code: 'NTZ-4', cls: 'קל', scale: 0.92, xs: 0.95, head: 'dome',
+    speed: 235, jet: 1.3, dissip: 15, heatMax: 100,
+    hp: { head: 32, chest: 64, larm: 36, rarm: 36, lleg: 44, rleg: 44 },
+    weapons: [['srm', 'rsh'], ['pulse', 'rarm'], ['flamer', 'larm']],
+    desc: 'קופץ ומטריד. טילים מונחים, ולהביור שמחמם את היריב.',
+  },
+  {
+    id: 'oz', name: 'עוז', code: 'OZ-3', cls: 'בינוני', scale: 1, xs: 1, head: 'visor',
     speed: 200, jet: 1, dissip: 14, heatMax: 100,
-    hp: { head: 24, chest: 80, larm: 44, rarm: 44, lleg: 54, rleg: 54 },
+    hp: { head: 38, chest: 80, larm: 44, rarm: 44, lleg: 54, rleg: 54 },
     weapons: [['laser', 'rarm'], ['ac', 'larm'], ['missiles', 'rsh']],
     desc: 'מאוזן. לייזר, תותח ומטח טילים על הכתף.',
   },
   {
-    id: 'sela', name: 'סלע', code: 'SLA-7', cls: 'כבד', scale: 1.14,
+    id: 'seraph', name: 'שרף', code: 'SRF-5', cls: 'בינוני', scale: 1, xs: 1.02, head: 'slit',
+    speed: 190, jet: 1, dissip: 17, heatMax: 100,
+    hp: { head: 38, chest: 84, larm: 46, rarm: 46, lleg: 56, rleg: 56 },
+    weapons: [['flamer', 'rarm'], ['flamer', 'larm'], ['heavy', 'chest'], ['srm', 'lsh']],
+    desc: 'לוחם להבות. מחמם את היריב עד כיבוי, ומקרוב שורף.',
+  },
+  {
+    id: 'sela', name: 'סלע', code: 'SLA-7', cls: 'כבד', scale: 1.14, xs: 1.05, head: 'visor',
     speed: 135, jet: 0.7, dissip: 12, heatMax: 100,
-    hp: { head: 30, chest: 110, larm: 60, rarm: 60, lleg: 74, rleg: 74 },
+    hp: { head: 48, chest: 110, larm: 60, rarm: 60, lleg: 74, rleg: 74 },
     weapons: [['rail', 'rarm'], ['laser', 'larm'], ['missiles', 'lsh'], ['laser', 'chest']],
     desc: 'איטי ומשוריין. כוח אש עצום, אבל מתחמם מהר.',
+  },
+  {
+    id: 'raam', name: 'רעם', code: 'RAM-6', cls: 'כבד', scale: 1.12, xs: 1.12, head: 'dome',
+    speed: 140, jet: 0.75, dissip: 13, heatMax: 100,
+    hp: { head: 48, chest: 112, larm: 62, rarm: 62, lleg: 76, rleg: 76 },
+    weapons: [['scatter', 'rarm'], ['ac', 'larm'], ['mortar', 'lsh'], ['mg', 'chest']],
+    desc: 'מתקרב ומרסק. תותח רסס מקרוב ומרגמה מרחוק.',
+  },
+  {
+    id: 'anak', name: 'ענק', code: 'ANK-9', cls: 'כבד מאוד', scale: 1.24, xs: 1.12, head: 'twin',
+    speed: 105, jet: 0.5, dissip: 13, heatMax: 120,
+    hp: { head: 58, chest: 140, larm: 76, rarm: 76, lleg: 92, rleg: 92 },
+    weapons: [['plasma', 'rarm'], ['heavy', 'larm'], ['missiles', 'rsh'], ['mortar', 'lsh'], ['laser', 'chest']],
+    desc: 'מבצר מהלך. חמישה נשקים, איטי מאוד ומתחמם מהר.',
   },
 ];
 

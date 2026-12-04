@@ -13,9 +13,8 @@ class Pilot {
     this.err = { x: 0, y: 0 };
     this.errTarget = { x: 0, y: 0 };
     this.errT = 0;
-    // Preferred range: short-range mechs close in, missile boats stay back.
-    const hasMissiles = mech.weapons.some((w) => w.def.type === 'missile');
-    this.range = mech.c.id === 'barak' ? 380 : hasMissiles ? 620 : 520;
+    // Preferred range: the average of what its weapons like.
+    this.range = mech.weapons.reduce((a, w) => a + (w.def.pref || 500), 0) / mech.weapons.length;
   }
 
   pickTarget(enemy) {
@@ -90,13 +89,16 @@ class Pilot {
     for (const w of m.weapons) {
       if (!m.canFire(w)) continue;
       if (m.heat + w.def.heat > m.c.heatMax * this.d.heat) continue;
+      if (w.def.range && dist > w.def.range + 20) continue;
       if (Math.random() > dt * this.d.fire * (w.def.cd < 0.3 ? 4 : 1)) continue;
       // Lead travelling shots by the target's speed.
       let lead = 0;
       if (w.def.speed) {
         const mz = m.muzzle(w);
         lead = Math.hypot(p.x - mz.x, p.y - mz.y) / w.def.speed;
-        if (w.def.type === 'missile') lead *= 1.25;
+        if (w.def.type === 'missile' && !w.def.homing) lead *= 1.25;
+        if (w.def.homing) lead = 0;
+        if (w.def.type === 'mortar') lead = lead + 0.6;
       }
       const ax = p.x + enemy.vx * lead + this.err.x;
       const ay = p.y + clamp(enemy.vy * lead * 0.5, -60, 60) + this.err.y;
