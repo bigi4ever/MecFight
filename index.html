@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MecFight</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="top">
+  <h1>MecFight</h1>
+  <p>אב־טיפוס: דו־קרב רובוטים עם נזק נפרד לכל איבר ולכל נשק</p>
+  <button class="ghost sm" id="soundBtn">צליל: פועל</button>
+</header>
+
+<main class="wrap">
+  <div class="stage" id="stage">
+    <canvas id="game" width="1280" height="720" aria-label="זירת הקרב"></canvas>
+
+    <div class="overlay" id="menu">
+      <div class="menu">
+        <h2>בחר רובוט</h2>
+        <div class="cards" id="cards"></div>
+        <div class="opts">
+          <div class="row"><span class="lbl">יריב</span><div class="seg" id="enemySeg"></div></div>
+          <div class="row"><span class="lbl">רמת קושי</span><div class="seg" id="diffSeg"></div></div>
+          <button class="go" id="startBtn">לקרב</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="pause">
+      <div class="menu small">
+        <h2>מושהה</h2>
+        <div class="btns">
+          <button class="go" id="resumeBtn">המשך</button>
+          <button class="ghost" id="quitBtn">יציאה לתפריט</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="over">
+      <div class="menu small">
+        <h2 id="overTitle"></h2>
+        <p id="overReason"></p>
+        <dl class="stats" id="overStats"></dl>
+        <div class="btns">
+          <button class="go" id="againBtn">קרב חוזר</button>
+          <button class="ghost" id="menuBtn">בחירת רובוט</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p class="rotate">טיפ: בטלפון המשחק נוח יותר כשמסובבים את המסך לרוחב.</p>
+  <div class="touch hidden" id="touch" dir="ltr">
+    <div class="pad">
+      <button data-k="left" aria-label="שמאלה">◀</button>
+      <button data-k="right" aria-label="ימינה">▶</button>
+      <button data-k="jet">סילון</button>
+    </div>
+    <div class="wpn" id="touchWeapons" dir="rtl"></div>
+    <div class="pad">
+      <button id="pauseBtn" aria-label="השהיה">❚❚</button>
+      <button data-k="fire" class="fire">אש</button>
+    </div>
+  </div>
+
+  <section class="help">
+    <div>
+      <h3>שליטה</h3>
+      <ul>
+        <li><kbd>A</kbd> <kbd>D</kbd> או חיצים: תזוזה</li>
+        <li><kbd>W</kbd> או <kbd>רווח</kbd> (להחזיק): מנועי סילון</li>
+        <li>עכבר: כוונת. לחיצה (להחזיק): ירי מכל הנשקים המוכנים</li>
+        <li><kbd>1</kbd>–<kbd>4</kbd>: ירי מנשק בודד</li>
+        <li><kbd>P</kbd> השהיה · <kbd>M</kbd> צליל</li>
+        <li>במסך מגע: גוררים על הזירה כדי לכוון, והכפתורים למטה יורים</li>
+      </ul>
+    </div>
+    <div>
+      <h3>חוקי הנזק</h3>
+      <ul>
+        <li>לכל איבר יש חיים משלו: ראש, חזה, שתי ידיים ושתי רגליים.</li>
+        <li>הראש או החזה הושמדו: הרובוט נופל. שתי רגליים הושמדו: גם כן.</li>
+        <li>רגל אחת הושמדה: הרובוט צולע ואיטי.</li>
+        <li>יד הושמדה: כל הנשקים שעליה אובדים, ונזק נוסף עובר לחזה.</li>
+        <li>לכל נשק יש חיים. פגיעה ישירה בנשק משמידה אותו, והעודף עובר לאיבר שהוא מחובר אליו.</li>
+        <li>כל ירייה מחממת. בחום מלא הרובוט נכבה לשלוש שניות.</li>
+        <li>תזוזה, קפיצה וטווח רחוק מגדילים את פיזור הירי.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<script src="js/config.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/mech.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/render.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
