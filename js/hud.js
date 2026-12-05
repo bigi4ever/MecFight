@@ -225,7 +225,7 @@ function drawWeapons(ctx, g) {
 }
 
 function drawTargetPanel(ctx, g) {
-  const e = g.enemy, W = 250, H = 140, x = VIEW_W - W - 14, y = 14;
+  const e = g.enemy, W = 250, H = 262, x = VIEW_W - W - 14, y = 14;
   panel(ctx, x, y, W, H);
   drawDoll(ctx, e, x + 62, y + 130, 0.62, -1);
   const R = x + W - 12;
@@ -236,6 +236,18 @@ function drawTargetPanel(ctx, g) {
   const hf = e.heat / e.c.heatMax;
   txt(ctx, 'חום', R, y + 120, 12, HUD_DIM, 'right', 400);
   bar(ctx, x + 124, y + 112, R - x - 160, 8, hf, heatColor(hf));
+  // Every part with its numbers, so each hit on the target shows.
+  let sum = 0, max = 0;
+  for (const k of PART_KEYS) { sum += e.parts[k].hp; max += e.parts[k].max; }
+  txt(ctx, 'שלמות', R, y + 152, 12, HUD_DIM, 'right', 400);
+  txt(ctx, `${Math.round(sum / max * 100)}%`, x + 12, y + 152, 14, HUD_INK, 'left', 800);
+  bar(ctx, x + 50, y + 144, R - x - 100, 9, sum / max, hpColor(sum / max));
+  PART_KEYS.forEach((k, i) => {
+    const p = e.parts[k], fr = p.hp / p.max, yy = y + 176 + i * 15;
+    txt(ctx, PARTS[k].name, R, yy, 12, p.alive ? HUD_INK : HUD_DIM, 'right', 500);
+    bar(ctx, x + 62, yy - 8, R - x - 132, 7, fr, hpColor(fr, p.alive));
+    txt(ctx, p.alive ? `${Math.ceil(p.hp)}/${p.max}` : 'הושמד', x + 12, yy, 11, p.alive ? HUD_INK : '#ef6b55', 'left', 600);
+  });
 }
 
 function drawRadar(ctx, g) {

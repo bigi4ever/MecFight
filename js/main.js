@@ -332,8 +332,10 @@
         if (!p.alive && k !== 'head') {
           const c = m.partCenter(k === 'lleg' || k === 'rleg' ? 'chest' : 'chest');
           if (Math.random() < 0.5) fx.smoke(c, 2, '#3a3534');
-        } else if (p.alive && p.hp / p.max < 0.35 && Math.random() < 0.6) {
-          fx.smoke(m.partCenter(k), 1.6, '#4a4544');
+        } else if (p.alive && p.hp / p.max < 0.6 && Math.random() < (p.hp / p.max < 0.35 ? 0.7 : 0.3)) {
+          const c = m.partCenter(k);
+          fx.smoke(c, 1.6, '#4a4544');
+          if (p.hp / p.max < 0.35 && Math.random() < 0.4) fx.sparks(c, 3);
         }
       }
     }
@@ -555,7 +557,10 @@
     if (G.enemy) scene.remove(G.enemy.root);
     clearShots();
     const pc = CHASSIS[G.sel.chassis];
-    const ec = G.sel.enemy === 'random' ? CHASSIS[(Math.random() * CHASSIS.length) | 0] : CHASSIS.find((c) => c.id === G.sel.enemy);
+    // A random opponent is drawn from robots of about the player's weight.
+    const pi = CHASSIS.indexOf(pc);
+    const near = CHASSIS.filter((c, i) => Math.abs(i - pi) <= 1);
+    const ec = G.sel.enemy === 'random' ? near[(Math.random() * near.length) | 0] : CHASSIS.find((c) => c.id === G.sel.enemy);
     G.player = new Mech3D(pc, 'player', 0, -230, 0, scene);
     G.enemy = new Mech3D(ec, 'enemy', rand(-60, 60), 230, Math.PI, scene);
     for (const m of [G.player, G.enemy]) m.pos.y = world.groundY(m.pos.x, m.pos.z);
@@ -677,7 +682,7 @@
         if (key === 'enemy') setupMechs(false);
       }));
     };
-    seg('enemySeg', [['random', 'אקראי'], ...CHASSIS.map((c) => [c.id, c.name])], 'enemy');
+    seg('enemySeg', [['random', 'אקראי (משקל דומה)'], ...CHASSIS.map((c) => [c.id, c.name])], 'enemy');
     seg('diffSeg', Object.entries(DIFFS).map(([k, d]) => [k, d.name]), 'diff');
   }
 

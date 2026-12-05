@@ -147,7 +147,11 @@ class FX {
     let c = obj;
     if (!raw) {
       obj.updateWorldMatrix(true, true);
+      // userData holds links back to the mech (circular), which clone() cannot copy.
+      const saved = [];
+      obj.traverse((o) => { saved.push([o, o.userData]); o.userData = {}; });
       c = obj.clone(true);
+      for (const [o, u] of saved) o.userData = u;
       obj.matrixWorld.decompose(c.position, c.quaternion, c.scale);
     }
     c.visible = true;

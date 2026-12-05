@@ -405,7 +405,7 @@ class Mech3D {
   paint() {
     for (const k of PART_KEYS) {
       const p = this.parts[k], m = this.partMats[k];
-      m.color.set(this.pal.base).lerp(SCORCH3, (1 - p.hp / p.max) * 0.6);
+      m.color.set(this.pal.base).lerp(SCORCH3, (1 - p.hp / p.max) * 0.85);
       if (!this.alive) m.color.lerp(SCORCH3, 0.4);
       m.emissive.setScalar(p.flash > 0 ? (p.flash / 0.12) * 0.55 : 0);
     }
