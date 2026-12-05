@@ -359,10 +359,10 @@
   let lastTouch = null;
   // Touch: a finger on the left part of the screen drives the joystick, one on the right aims.
   let stickId = null, aimId = null;
-  const stickC = { x: 0, y: 0 }, STICK_R = 52;
+  const stickC = { x: 0, y: 0 }, STICK_R = 30;
   function stickHome() {
     const r = cv.getBoundingClientRect();
-    stickC.x = Math.max(80, r.width * 0.13); stickC.y = r.height - Math.max(80, r.height * 0.24);
+    stickC.x = Math.max(64, r.width * 0.11); stickC.y = r.height - Math.max(64, r.height * 0.2);
     placeStick(0, 0);
   }
   function placeStick(dx, dy) {
@@ -394,9 +394,11 @@
     if (locked) { lookDX += e.movementX; lookDY += e.movementY; }
   });
   cv.addEventListener('pointermove', (e) => {
-    const r = cv.getBoundingClientRect();
-    mouse.x = (e.clientX - r.left) / r.width * 2 - 1;
-    mouse.y = (e.clientY - r.top) / r.height * 2 - 1;
+    if (e.pointerType === 'mouse') {
+      const r = cv.getBoundingClientRect();
+      mouse.x = (e.clientX - r.left) / r.width * 2 - 1;
+      mouse.y = (e.clientY - r.top) / r.height * 2 - 1;
+    }
     if (e.pointerType === 'touch') {
       if (e.pointerId === stickId) moveStick(e);
       else if (e.pointerId === aimId && lastTouch) {
@@ -405,8 +407,9 @@
       }
     }
   });
-  cv.addEventListener('pointerenter', () => { mouseIn = true; });
-  cv.addEventListener('pointerleave', () => { mouseIn = false; });
+  // Steering by mouse position is for a real mouse only, never for a finger.
+  cv.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') mouseIn = true; });
+  cv.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') mouseIn = false; });
   cv.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'touch') {
       e.preventDefault();
@@ -460,13 +463,14 @@
 
   function updateAim(dt) {
     const m = G.player;
-    G.aimYaw += m.turned || 0; // turning the legs turns the view with them
+    // On a computer turning the legs turns the view with them; on a phone the torso holds its aim.
+    if (!G.full) G.aimYaw += m.turned || 0;
     const sens = 0.0024;
     G.aimYaw -= lookDX * sens;
     G.aimPitch -= lookDY * sens;
     lookDX = lookDY = 0;
     // Without pointer lock: steer by holding the mouse away from the centre.
-    if (!locked && mouseIn && G.state === 'play' && !lastTouch) {
+    if (!locked && mouseIn && !G.full && G.state === 'play') {
       const dz = 0.1;
       const ex = Math.abs(mouse.x) > dz ? (mouse.x - Math.sign(mouse.x) * dz) : 0;
       const ey = Math.abs(mouse.y) > dz ? (mouse.y - Math.sign(mouse.y) * dz) : 0;

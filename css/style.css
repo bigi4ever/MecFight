@@ -125,12 +125,12 @@ a.ghost { text-decoration: none; display: inline-flex; align-items: center; }
 /* Touch controls float over the arena; only the buttons take touches themselves. */
 .touch { position: absolute; inset: 0; pointer-events: none; z-index: 2; user-select: none; -webkit-user-select: none; }
 .stick {
-  position: absolute; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%;
+  position: absolute; width: 76px; height: 76px; margin: -38px 0 0 -38px; border-radius: 50%;
   border: 2px solid rgba(255, 255, 255, 0.35); background: rgba(10, 20, 22, 0.22);
 }
 .stick.on { border-color: rgba(134, 255, 240, 0.7); }
 .knob {
-  position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%;
+  position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%;
   background: rgba(255, 255, 255, 0.45); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
 }
 .tb {
