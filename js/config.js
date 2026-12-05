@@ -134,3 +134,17 @@ const PALETTES = {
   player: { base: '#c9d1d4', light: '#eef3f4', dark: '#76858b', trim: '#26343a', accent: '#2fc4b2', glow: '#86fff0' },
   enemy:  { base: '#d4472f', light: '#ff8a6a', dark: '#7a2118', trim: '#2c1714', accent: '#3a3436', glow: '#ffc35c' },
 };
+
+// ---------- shared helpers ----------
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const rand = (a, b) => a + Math.random() * (b - a);
+const wrapAngle = (a) => { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; return a; };
+
+// 3D conversions from the 2D weapon numbers.
+const W3 = {
+  speed: (d) => d.speed * (d.type === 'missile' || d.type === 'plasma' ? 0.3 : 0.4), // m/s
+  range: (d) => (d.range ? d.range * 0.29 : 900),                                    // m
+  splash: (d) => (d.splash || 0) * 0.1,                                              // m
+  pref: (d) => (d.pref || 500) * 0.5,                                                // m
+  spread: (d) => d.spread * 0.0009,                                                  // rad
+};

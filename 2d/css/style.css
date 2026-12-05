@@ -1,0 +1,186 @@
+/*
+VOICE: a mech hangar terminal at dusk: gritty, warm, readable at a glance.
+IDEA: the game sits in a dark steel housing like a cockpit screen.
+PICTURE: the arena itself, desert mesas at sunset, two mechs facing off.
+COLOUR and TYPE: warm charcoal housing, sand ink, teal (player) and vermilion (enemy). Rubik.
+LAYOUT: game first and widest; menu over the arena on wide screens, below it on phones.
+*/
+:root {
+  color-scheme: dark;
+  --bg: #17120f;
+  --panel: #221b16;
+  --line: #3a2f27;
+  --ink: #f1e8db;
+  --mute: #b9ab9a;
+  --teal: #2fc4b2;
+  --red: #e0553a;
+}
+* { box-sizing: border-box; min-width: 0; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.55 Rubik, "Segoe UI", Arial, sans-serif;
+  overflow-x: clip;
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+
+.top {
+  display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap;
+  max-width: 1280px; margin: 0 auto; padding: 14px max(2vw, 12px) 10px;
+}
+.top h1 { margin: 0; font-size: 28px; font-weight: 800; line-height: 1.05; letter-spacing: 0.5px; }
+.top p { margin: 0; color: var(--mute); font-size: 14px; flex: 1; }
+
+.wrap { max-width: 1280px; margin: 0 auto; padding: 0 max(2vw, 12px) 40px; }
+
+.stage {
+  position: relative;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  background: #0f0c0a;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+}
+.stage canvas { display: block; width: 100%; aspect-ratio: 16 / 9; touch-action: none; }
+.stage.playing canvas { cursor: none; }
+
+.overlay {
+  position: absolute; inset: 0;
+  display: grid; place-items: center;
+  padding: 18px;
+  background: linear-gradient(180deg, rgba(15, 11, 9, 0.35), rgba(15, 11, 9, 0.8));
+  overflow: auto;
+}
+.hidden { display: none !important; }
+
+.menu {
+  width: min(1120px, 100%);
+  background: rgba(26, 20, 16, 0.92);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 18px 20px 20px;
+}
+.menu.small { width: min(460px, 100%); text-align: center; }
+.menu h2 { margin: 0 0 12px; font-size: 32px; line-height: 1.05; font-weight: 800; }
+.menu h2.win { color: var(--teal); }
+.menu h2.lose { color: var(--red); }
+.menu p { margin: 0 0 14px; color: var(--mute); }
+
+.cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.card {
+  display: grid; gap: 4px; align-content: start; text-align: right;
+  background: var(--panel); border: 2px solid var(--line); border-radius: 12px;
+  padding: 10px 12px 12px;
+  transition: border-color 0.15s, transform 0.15s;
+}
+.card:hover { border-color: #5a4a3c; }
+.card[aria-pressed="true"] { border-color: var(--teal); background: #1f2522; }
+.pv {
+  width: 100%; height: 84px; object-fit: contain;
+  background: radial-gradient(ellipse at 50% 100%, rgba(240, 170, 110, 0.25), transparent 70%);
+  border-radius: 8px;
+}
+.cname { font-size: 20px; font-weight: 800; line-height: 1.1; }
+.cname small { font-size: 13px; font-weight: 500; color: var(--mute); margin-inline-start: 6px; }
+.cdesc { font-size: 13px; color: var(--mute); line-height: 1.35; }
+.meters { display: grid; gap: 2px; margin-top: 2px; }
+.mt { display: grid; grid-template-columns: 4.5em 1fr; align-items: center; gap: 8px; font-size: 13px; color: var(--mute); }
+.mt i { display: block; height: 6px; background: rgba(255, 255, 255, 0.08); border-radius: 3px; overflow: hidden; }
+.mt b { display: block; height: 100%; background: var(--teal); border-radius: 3px; }
+.wl { font-size: 12px; color: var(--ink); opacity: 0.85; }
+
+.opts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-bottom: 12px; }
+.opts h2 { margin: 0; }
+.row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.lbl { font-size: 14px; color: var(--mute); }
+.seg { display: flex; flex-wrap: wrap; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 3px; }
+.seg button { border: 0; background: none; border-radius: 7px; padding: 7px 12px; min-height: 38px; font-size: 15px; color: var(--mute); }
+.seg button[aria-pressed="true"] { background: #33413d; color: var(--ink); }
+
+.go {
+  margin-inline-start: auto;
+  border: 0; border-radius: 10px;
+  background: var(--teal); color: #08201d;
+  font-weight: 800; font-size: 18px;
+  padding: 10px 28px; min-height: 46px;
+}
+.go:hover { filter: brightness(1.08); }
+.ghost {
+  border: 1px solid var(--line); background: var(--panel); border-radius: 10px;
+  padding: 10px 18px; min-height: 46px; color: var(--ink);
+}
+.ghost.sm { min-height: 36px; padding: 6px 12px; font-size: 14px; }
+.btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.btns .go { margin: 0; }
+
+.stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 18px; text-align: right; }
+.stats div { background: var(--panel); border-radius: 8px; padding: 8px 12px; }
+.stats dt { font-size: 13px; color: var(--mute); }
+.stats dd { margin: 0; font-size: 20px; font-weight: 700; }
+
+.touch {
+  display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: stretch;
+  margin-top: 10px; user-select: none; -webkit-user-select: none;
+}
+.touch button {
+  border: 1px solid var(--line); background: var(--panel); border-radius: 12px;
+  min-width: 58px; min-height: 58px; font-size: 18px; font-weight: 700;
+  touch-action: none;
+}
+.touch button.down { background: #33413d; border-color: var(--teal); }
+.touch .fire { background: #4a1f17; border-color: var(--red); min-width: 84px; }
+.touch .fire.down { background: var(--red); }
+.pad { display: flex; gap: 8px; }
+.wpn { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.wpn button { font-size: 13px; font-weight: 500; min-width: 0; padding: 4px 10px; }
+
+.help { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; margin-top: 22px; }
+.help h3 { margin: 0 0 6px; font-size: 18px; }
+.help ul { margin: 0; padding-inline-start: 18px; color: var(--mute); font-size: 15px; }
+.help li { margin-bottom: 4px; }
+kbd {
+  display: inline-block; min-width: 1.6em; text-align: center;
+  font: 600 13px/1.6 Rubik, sans-serif; color: var(--ink);
+  background: var(--panel); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 0 5px;
+}
+
+/* Phones and narrow panes: menus flow under the arena instead of covering it. */
+@media (max-width: 1000px) {
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .overlay { position: static; background: none; padding: 12px 0 0; }
+  #menu .menu { display: flex; flex-direction: column; gap: 12px; }
+  #menu .opts { display: contents; }
+  #menu .cards { order: 1; }
+  #menu .row { order: 2; }
+  #menu .go { order: 3; }
+  .menu { border-radius: 12px; padding: 14px; }
+  .cards { grid-template-columns: minmax(0, 1fr); }
+  .card { grid-template-columns: 110px minmax(0, 1fr); column-gap: 12px; }
+  .card .pv { grid-row: span 5; height: 120px; }
+  .go { width: 100%; margin: 0; }
+  .help { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .stage { border-radius: 10px; }
+  .top p { flex-basis: 100%; order: 3; }
+}
+@media (max-width: 460px) {
+  .touch { grid-template-columns: 1fr 1fr; }
+  .wpn { grid-column: 1 / -1; grid-row: 1; }
+  .touch .pad:last-child { justify-content: flex-end; }
+}
+.rotate { display: none; margin: 8px 0 0; font-size: 14px; color: var(--mute); }
+@media (pointer: coarse) and (orientation: portrait) { .rotate { display: block; } }
+@media (prefers-reduced-motion: reduce) {
+  .card { transition: none; }
+}
+/* Phone held sideways: shrink the arena so the touch controls fit under it. */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 560px) {
+  .top { display: none; }
+  .wrap { padding-top: 6px; }
+  .stage { max-width: calc((100vh - 96px) * 16 / 9); margin-inline: auto; }
+  .touch { max-width: 900px; margin-inline: auto; margin-top: 6px; }
+  .touch button { min-height: 52px; }
+}

@@ -1,7 +1,7 @@
 /*
-VOICE: a mech hangar terminal at dusk: gritty, warm, readable at a glance.
+VOICE: a mech hangar terminal: gritty, warm, readable at a glance.
 IDEA: the game sits in a dark steel housing like a cockpit screen.
-PICTURE: the arena itself, desert mesas at sunset, two mechs facing off.
+PICTURE: the 3D arena itself, a snowy valley, two mechs facing off.
 COLOUR and TYPE: warm charcoal housing, sand ink, teal (player) and vermilion (enemy). Rubik.
 LAYOUT: game first and widest; menu over the arena on wide screens, below it on phones.
 */
@@ -44,7 +44,9 @@ button:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
 }
 .stage canvas { display: block; width: 100%; aspect-ratio: 16 / 9; touch-action: none; }
-.stage.playing canvas { cursor: none; }
+.stage #hud { position: absolute; top: 0; left: 0; pointer-events: none; }
+.stage.playing #game { cursor: crosshair; }
+a.ghost { text-decoration: none; display: inline-flex; align-items: center; }
 
 .overlay {
   position: absolute; inset: 0;
@@ -133,6 +135,7 @@ button:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
 .touch .fire { background: #4a1f17; border-color: var(--red); min-width: 84px; }
 .touch .fire.down { background: var(--red); }
 .pad { display: flex; gap: 8px; }
+.dpad button { min-width: 52px; }
 .wpn { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
 .wpn button { font-size: 13px; font-weight: 500; min-width: 0; padding: 4px 10px; }
 
