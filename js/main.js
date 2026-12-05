@@ -33,7 +33,7 @@
     state: 'menu', world, fx,
     player: null, enemy: null, pilot: null,
     shots: [], floaters: [], msgs: [], pending: [],
-    aimYaw: 0, aimPitch: 0, aimPoint: new THREE.Vector3(), aimDist: Infinity, hover: null,
+    aimYaw: 0, aimWant: 0, autoTurn: 0, aimPitch: 0, aimPoint: new THREE.Vector3(), aimDist: Infinity, hover: null,
     shake: 0, endT: -1, hitMarker: 0, dmgFlash: 0, time: 0, stats: null,
     sel: { chassis: 3, enemy: 'random', diff: 'normal', map: 'snow' },
 
@@ -443,7 +443,7 @@
     keys[e.code] = true;
     if (e.code === 'KeyP' || (e.code === 'Escape' && !locked)) togglePause();
     if (e.code === 'KeyM') toggleSound();
-    if (e.code === 'KeyC' && G.player) G.aimYaw = G.player.legYaw;
+    if (e.code === 'KeyC' && G.player) G.aimYaw = G.aimWant = G.player.legYaw;
     if (e.code === 'Enter' && G.state === 'menu') startMatch(false);
   });
   window.addEventListener('keyup', (e) => { keys[e.code] = false; });
@@ -457,7 +457,7 @@
     const k = keys;
     const dead = (v) => (Math.abs(v) < 0.18 ? 0 : (v - Math.sign(v) * 0.18) / 0.82);
     const throttle = ((k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0)) || -dead(touch.jy);
-    const turn = ((k.KeyA || k.ArrowLeft ? 1 : 0) - (k.KeyD || k.ArrowRight ? 1 : 0)) || -dead(touch.jx);
+    const turn = ((k.KeyA || k.ArrowLeft ? 1 : 0) - (k.KeyD || k.ArrowRight ? 1 : 0)) || -dead(touch.jx) || G.autoTurn;
     return { throttle, turn, jet: !!(k.Space || touch.jet) };
   }
 
@@ -465,8 +465,10 @@
     const m = G.player;
     // Turning the legs never moves the torso: it keeps pointing where the crosshair is
     // (until it reaches the twist limit, where the legs drag it along).
+    // aimWant is where the player is trying to look; it may go past the twist limit.
+    // Then the legs turn by themselves until the torso can face it, so aiming never gets stuck.
     const sens = 0.0024;
-    G.aimYaw -= lookDX * sens;
+    G.aimWant -= lookDX * sens;
     G.aimPitch -= lookDY * sens;
     lookDX = lookDY = 0;
     // Without pointer lock: steer by holding the mouse away from the centre.
@@ -474,10 +476,13 @@
       const dz = 0.1;
       const ex = Math.abs(mouse.x) > dz ? (mouse.x - Math.sign(mouse.x) * dz) : 0;
       const ey = Math.abs(mouse.y) > dz ? (mouse.y - Math.sign(mouse.y) * dz) : 0;
-      G.aimYaw -= ex * 2.4 * dt;
+      G.aimWant -= ex * 2.4 * dt;
       G.aimPitch -= ey * 1.3 * dt;
     }
-    G.aimYaw = m.legYaw + clamp(wrapAngle(G.aimYaw - m.legYaw), -TWIST, TWIST);
+    const rel = clamp(wrapAngle(G.aimWant - m.legYaw), -TWIST - 1.2, TWIST + 1.2);
+    G.aimWant = m.legYaw + rel;
+    G.autoTurn = Math.abs(rel) > TWIST + 0.01 ? Math.sign(rel) * Math.min(1, (Math.abs(rel) - TWIST) * 4 + 0.3) : 0;
+    G.aimYaw = m.legYaw + clamp(rel, -TWIST, TWIST);
     G.aimPitch = clamp(G.aimPitch, -0.45, 0.5);
   }
 
@@ -623,7 +628,7 @@
     G.stats = { shots: 0, hits: 0, dealt: 0, taken: 0, partsKilled: 0, weaponsKilled: 0, t: 0 };
     G.endT = -1;
     G.lastEnemy = ec;
-    G.aimYaw = 0; G.aimPitch = 0.02;
+    G.aimYaw = G.aimWant = 0; G.aimPitch = 0.02; G.autoTurn = 0;
   }
 
   function startMatch(sameEnemy) {
