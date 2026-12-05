@@ -103,7 +103,7 @@
         const r = this.cast(shooter, muzzle, dir, max);
         const end = r ? r.point : muzzle.clone().addScaledVector(dir, max);
         if (d.type === 'beam') {
-          if (r && r.hit) this.applyHit(tgt, r.hit, d.dmg, r.point, shooter);
+          if (r && r.hit) { this.applyHit(tgt, r.hit, d.dmg, r.point, shooter); if (d.heatTarget) tgt.heat += d.heatTarget; }
           else if (r) { fx.sparks(r.point, 4); this.hitScenery(r, d.dmg, muzzle); }
           fx.beam(muzzle, end, d.color, d.width * 0.07, 0.15);
           fx.flash(muzzle, d.color, 1.2);
@@ -224,6 +224,7 @@
       this.shake = Math.max(this.shake, m === this.player ? 0.7 : 0.3);
     },
     onWeaponLost(m, w, withPart) {
+      if (m === this.player && this.selW === w.idx) this.selW = -1;
       const c = m.weaponCenter(w);
       fx.boom(c, 2);
       // A mech with no working weapon left cannot fight on: it is beaten.
@@ -312,6 +313,7 @@
     due.forEach((e) => e.fn());
     for (const f of G.floaters) f.life -= dt;
     G.floaters = G.floaters.filter((f) => f.life > 0);
+    if (G.selFlash > 0) G.selFlash -= dt;
     for (const m of G.msgs) m.life -= dt;
     G.msgs = G.msgs.filter((m) => m.life > 0);
     G.shake = Math.max(0, G.shake - dt * 2);
@@ -441,6 +443,20 @@
   cv.addEventListener('pointercancel', touchUp);
   window.addEventListener('pointerup', () => { mouseDown = false; });
   cv.addEventListener('contextmenu', (e) => e.preventDefault());
+  // Mouse wheel: all weapons -> weapon 1 -> weapon 2 ... -> all again. Destroyed weapons are skipped.
+  window.addEventListener('wheel', (e) => {
+    if (G.state !== 'play' || !G.player || (!locked && e.target !== cv)) return;
+    e.preventDefault();
+    const ws = G.player.weapons, n = ws.length, dir = e.deltaY > 0 ? 1 : -1;
+    let s = G.selW;
+    for (let k = 0; k <= n; k++) {
+      s += dir;
+      if (s >= n) s = -1; else if (s < -1) s = n - 1;
+      if (s < 0 || ws[s].alive) break;
+    }
+    G.selW = s;
+    G.selFlash = 1.5;
+  }, { passive: false });
 
   window.addEventListener('keydown', (e) => {
     if (G.state === 'play' && ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
@@ -524,7 +540,9 @@
   function playerFire() {
     const m = G.player;
     m.weapons.forEach((w, i) => {
-      if (mouseDown || touch.fire || keys['Digit' + (i + 1)] || keys['Numpad' + (i + 1)] || touch.weapon[i]) m.fire(w, G.aimPoint, G);
+      // The mouse button fires the weapon picked with the wheel, or all of them.
+      const mouseFires = mouseDown && (G.selW < 0 || G.selW === i);
+      if (mouseFires || touch.fire || keys['Digit' + (i + 1)] || keys['Numpad' + (i + 1)] || touch.weapon[i]) m.fire(w, G.aimPoint, G);
     });
   }
 
@@ -635,7 +653,7 @@
     G.stats = { shots: 0, hits: 0, dealt: 0, taken: 0, partsKilled: 0, weaponsKilled: 0, t: 0 };
     G.endT = -1;
     G.lastEnemy = ec;
-    G.aimYaw = G.aimWant = 0; G.aimPitch = 0.02; G.autoTurn = 0;
+    G.aimYaw = G.aimWant = 0; G.aimPitch = 0.02; G.autoTurn = 0; G.selW = -1; G.selFlash = 0;
   }
 
   function startMatch(sameEnemy) {

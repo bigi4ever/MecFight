@@ -215,13 +215,30 @@ function drawWeapons(ctx, g) {
   panel(ctx, x, y, W, H);
   m.weapons.forEach((w, i) => {
     const ry = y + 26 + i * 24;
+    const sel = g.selW < 0 || g.selW === i;
+    if (g.selW === i) { ctx.fillStyle = 'rgba(67,224,200,0.18)'; ctx.fillRect(x + 4, ry - 17, W - 8, 23); }
+    if (!sel) ctx.globalAlpha = 0.45;
     txt(ctx, `${i + 1}  ${w.def.name}`, x + W - 12, ry, 14, w.alive ? HUD_INK : 'rgba(232,246,243,0.35)', 'right', 500);
-    if (!w.alive) { txt(ctx, 'הושמד', x + 12, ry, 13, '#ef6a4c', 'left', 700); return; }
+    if (!w.alive) { txt(ctx, 'הושמד', x + 12, ry, 13, '#ef6a4c', 'left', 700); ctx.globalAlpha = 1; return; }
     bar(ctx, x + 12, ry - 9, 50, 7, w.hp / w.max, hpColor(w.hp / w.max));
     const ready = w.cd <= 0 && w.ammo > 0;
     bar(ctx, x + 72, ry - 9, 50, 7, ready ? 1 : 1 - w.cd / w.def.cd, ready ? HUD_TEAL : 'rgba(232,246,243,0.4)');
     txt(ctx, w.ammo === Infinity ? '∞' : String(w.ammo), x + 132, ry, 13, w.ammo > 0 ? HUD_DIM : '#ef6a4c', 'left', 500);
+    ctx.globalAlpha = 1;
   });
+}
+
+// Which weapon the mouse button fires, written at the bottom of the screen.
+function drawWeaponPick(ctx, g) {
+  const w = g.selW >= 0 ? g.player.weapons[g.selW] : null;
+  const label = w ? `נשק: ${g.selW + 1} ${w.def.name}` : 'נשק: כולם';
+  ctx.font = `700 16px ${FONT}`;
+  const tw = ctx.measureText(label).width + 30, cx = VIEW_W / 2, y = VIEW_H - 160;
+  ctx.globalAlpha = g.selFlash > 0 ? 1 : 0.8;
+  rrect(ctx, cx - tw / 2, y - 20, tw, 28, 14);
+  ctx.fillStyle = g.selFlash > 0 ? 'rgba(20,70,64,0.85)' : 'rgba(8,16,18,0.6)'; ctx.fill();
+  txt(ctx, label, cx, y, 16, w ? HUD_TEAL : HUD_INK, 'center', 700);
+  ctx.globalAlpha = 1;
 }
 
 function drawTargetPanel(ctx, g) {
@@ -330,7 +347,7 @@ function drawHUD3D(ctx, g, cam, t) {
   drawCompass(ctx, g);
   drawTargetPanel(ctx, g);
   drawPlayerPanel(ctx, g);
-  if (!g.touchUI) drawWeapons(ctx, g); // on a phone the round weapon buttons show this
+  if (!g.touchUI) { drawWeapons(ctx, g); drawWeaponPick(ctx, g); } // on a phone the round weapon buttons show this
   drawRadar(ctx, g);
   drawMessages(ctx, g, t);
   if (g.state === 'play' && g.player.alive && g.enemy.alive) drawReticle(ctx, g, cam);

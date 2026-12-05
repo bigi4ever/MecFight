@@ -250,7 +250,33 @@ class Mech3D {
     const lens = (c) => new THREE.MeshBasicMaterial({ color: c });
     let mz = [0, 0, 2];
 
-    switch (d.type) {
+    switch (d.look || d.type) {
+      case 'gatling':
+        B(0.7, 0.7, 1.0, gun, 0, 0, 0);
+        for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; CZ(0.07, 1.7, m.joint, Math.cos(a) * 0.2, Math.sin(a) * 0.2, 1.25); }
+        CZ(0.3, 0.12, m.joint, 0, 0, 1.9); mz = [0, 0, 2.15]; break;
+      case 'cannon':
+        B(1.0, 1.0, 1.8, gun, 0, 0, 0); CZ(0.36, 2.4, m.joint, 0, 0, 2.0); B(0.85, 0.85, 0.4, m.joint, 0, 0, 3.2); mz = [0, 0, 3.45]; break;
+      case 'ppc':
+        B(0.9, 0.9, 1.6, gun, 0, 0, 0); CZ(0.3, 1.9, m.joint, 0, 0, 1.6);
+        for (let i = 0; i < 3; i++) CZ(0.44, 0.1, lens(d.color), 0, 0, 1.0 + i * 0.5);
+        mz = [0, 0, 2.65]; break;
+      case 'tesla':
+        B(0.6, 0.6, 1.0, gun, 0, 0, 0); CZ(0.1, 1.3, m.joint, 0, 0, 1.0);
+        for (let i = 0; i < 3; i++) add(GEO.sphere, lens(d.color), 0.2 - i * 0.03, 0.2 - i * 0.03, 0.2 - i * 0.03, 0, 0, 0.8 + i * 0.4);
+        mz = [0, 0, 1.75]; break;
+      case 'lrm': {
+        B(1.7, 1.05, 1.6, gun, 0, 0, 0);
+        for (let i = 0; i < 5; i++) for (let j = 0; j < 2; j++) B(0.22, 0.22, 0.05, m.black, (i - 2) * 0.32, (j - 0.5) * 0.42, 0.81);
+        B(1.72, 0.1, 1.62, lens('#ffd34d'), 0, 0.33, 0);
+        mz = [0, 0.5, 0.6]; break;
+      }
+      case 'grenade': {
+        B(0.8, 0.55, 1.0, gun, 0, 0, 0);
+        const t = add(GEO.cylY, m.joint, 0.32, 1.1, 0.32, 0, 0.55, 0.35);
+        t.rotation.x = 0.9;
+        mz = [0, 0.95, 0.85]; break;
+      }
       case 'beam':
         if (d.width > 5) { B(0.85, 0.85, 1.6, gun, 0, 0, 0); CZ(0.24, 1.5, m.joint, 0, 0, 1.5); CZ(0.32, 0.15, lens(d.color), 0, 0, 2.3); mz = [0, 0, 2.4]; }
         else { B(0.6, 0.6, 1.4, gun, 0, 0, 0); CZ(0.15, 1.3, m.joint, 0, 0, 1.3); CZ(0.21, 0.15, lens(d.color), 0, 0, 1.95); mz = [0, 0, 2.05]; }

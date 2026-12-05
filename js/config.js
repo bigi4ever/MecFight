@@ -58,6 +58,13 @@ const WEAPONS = {
   flamer:   { name: 'להביור',       type: 'flame',   dmg: 1.1, cd: 0.08, heat: 0.9,  spread: 16, hp: 12, range: 330, heatTarget: 2.2, pref: 230 },
   plasma:   { name: 'מטול פלזמה',   type: 'plasma',  dmg: 12,  cd: 3,    heat: 12,   spread: 8,  hp: 16, speed: 650, splash: 46, pref: 450 },
   mortar:   { name: 'מרגמה',        type: 'mortar',  dmg: 10,  cd: 4.5,  heat: 3,    spread: 26, hp: 14, speed: 520, ammo: 12, splash: 54, pref: 700 },
+  // look = a model of its own instead of the type's default; heatTarget on a beam also heats the target.
+  minigun:  { name: 'מיני־גאן',      type: 'bullet',  dmg: 0.7, cd: 0.055, heat: 0.18, spread: 18, hp: 12, speed: 1900, ammo: 700, pref: 300, look: 'gatling' },
+  cannon:   { name: 'תותח כבד',      type: 'shell',   dmg: 17,  cd: 3.4,  heat: 4,    spread: 7,  hp: 18, speed: 1100, ammo: 18, splash: 16, pref: 450, look: 'cannon' },
+  lrm:      { name: 'טילים ארוכי טווח', type: 'missile', dmg: 1.3, cd: 5.5, heat: 8,  spread: 40, hp: 14, speed: 600, ammo: 12, count: 10, homing: true, pref: 800, look: 'lrm' },
+  ppc:      { name: 'תותח חלקיקים',  type: 'beam',    dmg: 13,  cd: 2.8,  heat: 14,   spread: 5,  hp: 16, color: '#7fb8ff', width: 7, heatTarget: 6, pref: 550, look: 'ppc' },
+  tesla:    { name: 'סליל טסלה',     type: 'beam',    dmg: 2.2, cd: 0.3,  heat: 2.2,  spread: 10, hp: 13, color: '#c9a8ff', width: 2.5, range: 380, heatTarget: 1.2, pref: 250, look: 'tesla' },
+  grenade:  { name: 'משגר רימונים',  type: 'mortar',  dmg: 6,   cd: 1.8,  heat: 2,    spread: 20, hp: 12, speed: 520, ammo: 30, splash: 32, pref: 350, look: 'grenade' },
 };
 
 // xs = body width factor, head = head style (visor / dome / slit / twin / cyclops / crest).
@@ -101,7 +108,7 @@ const CHASSIS = [
     torso: 'box', legs: 'biped', extras: ['spikes'], pal: { base: '#b4553a', accent: '#ffb02e', glow: '#ffe08a', joint: '#3b2c27' },
     speed: 190, jet: 1, dissip: 17, heatMax: 100,
     hp: { head: 61, chest: 202, larm: 74, rarm: 74, lleg: 90, rleg: 90 },
-    weapons: [['flamer', 'rarm'], ['flamer', 'larm'], ['heavy', 'chest'], ['srm', 'lsh']],
+    weapons: [['flamer', 'rarm'], ['tesla', 'larm'], ['heavy', 'chest'], ['srm', 'lsh']],
     desc: 'לוחם להבות. מחמם את היריב עד כיבוי, ומקרוב שורף.',
   },
   {
@@ -109,7 +116,7 @@ const CHASSIS = [
     torso: 'hunch', legs: 'heavy', extras: [], pal: { base: '#7d8a6a', accent: '#e8d36a', glow: '#fff3b0', joint: '#3c4236' },
     speed: 135, jet: 0.7, dissip: 12, heatMax: 100,
     hp: { head: 77, chest: 264, larm: 96, rarm: 96, lleg: 118, rleg: 118 },
-    weapons: [['rail', 'rarm'], ['laser', 'larm'], ['missiles', 'lsh'], ['laser', 'chest']],
+    weapons: [['rail', 'rarm'], ['laser', 'larm'], ['lrm', 'lsh'], ['laser', 'chest']],
     desc: 'איטי ומשוריין. כוח אש עצום, אבל מתחמם מהר.',
   },
   {
@@ -117,23 +124,23 @@ const CHASSIS = [
     torso: 'round', legs: 'heavy', extras: ['spikes'], pal: { base: '#4f6f8f', accent: '#f2f2f2', glow: '#bfe6ff', joint: '#2c3540' },
     speed: 140, jet: 0.75, dissip: 13, heatMax: 100,
     hp: { head: 77, chest: 269, larm: 99, rarm: 99, lleg: 122, rleg: 122 },
-    weapons: [['scatter', 'rarm'], ['ac', 'larm'], ['mortar', 'lsh'], ['mg', 'chest']],
-    desc: 'מתקרב ומרסק. תותח רסס מקרוב ומרגמה מרחוק.',
+    weapons: [['scatter', 'rarm'], ['cannon', 'larm'], ['mortar', 'lsh'], ['minigun', 'chest']],
+    desc: 'מתקרב ומרסק. רסס ותותח כבד מקרוב, מרגמה מרחוק.',
   },
   {
     id: 'anak', name: 'ענק', code: 'ANK-9', cls: 'כבד מאוד', scale: 1.24, xs: 1.12, head: 'twin',
     torso: 'hunch', legs: 'heavy', extras: ['fins'], pal: { base: '#8a7f74', accent: '#d64545', glow: '#ffb0a0', joint: '#3a3530' },
     speed: 105, jet: 0.5, dissip: 13, heatMax: 120,
     hp: { head: 93, chest: 336, larm: 122, rarm: 122, lleg: 147, rleg: 147 },
-    weapons: [['plasma', 'rarm'], ['heavy', 'larm'], ['missiles', 'rsh'], ['mortar', 'lsh'], ['laser', 'chest']],
-    desc: 'מבצר מהלך. חמישה נשקים, איטי מאוד ומתחמם מהר.',
+    weapons: [['plasma', 'rarm'], ['ppc', 'larm'], ['missiles', 'rsh'], ['mortar', 'lsh'], ['laser', 'chest']],
+    desc: 'מבצר מהלך. חמישה נשקים, ביניהם תותח חלקיקים שמחמם את היריב.',
   },
   {
     id: 'akrav', name: 'עקרב', code: 'AKR-2', cls: 'קל', scale: 0.9, xs: 0.92, head: 'cyclops',
     torso: 'wedge', legs: 'bird', extras: ['fins'], pal: { base: '#2f3338', accent: '#ff3b6b', glow: '#ff9ab5', joint: '#1c1e21' },
     speed: 260, jet: 1.2, dissip: 16, heatMax: 100,
     hp: { head: 46, chest: 140, larm: 50, rarm: 50, lleg: 62, rleg: 62 },
-    weapons: [['pulse', 'rarm'], ['srm', 'rsh'], ['mg', 'chest']],
+    weapons: [['pulse', 'rarm'], ['srm', 'rsh'], ['minigun', 'chest']],
     desc: 'רגלי ציפור קפיציות. רץ מהר, מטריד בטילים מונחים ומקלע.',
   },
   {
@@ -141,24 +148,24 @@ const CHASSIS = [
     torso: 'round', legs: 'bird', extras: ['fins'], pal: { base: '#f0efe8', accent: '#e05a2a', glow: '#ffd2a0', joint: '#4a4a52' },
     speed: 240, jet: 1.6, dissip: 17, heatMax: 100,
     hp: { head: 48, chest: 146, larm: 54, rarm: 54, lleg: 64, rleg: 64 },
-    weapons: [['laser', 'rarm'], ['laser', 'larm'], ['srm', 'lsh']],
-    desc: 'הסילונים החזקים ביותר. מרחף מעל השטח ויורה שני לייזרים.',
+    weapons: [['laser', 'rarm'], ['tesla', 'larm'], ['srm', 'lsh']],
+    desc: 'הסילונים החזקים ביותר. לייזר וסליל טסלה מקרוב.',
   },
   {
     id: 'tanin', name: 'תנין', code: 'TNN-5', cls: 'בינוני', scale: 1.04, xs: 1.1, head: 'slit',
     torso: 'round', legs: 'heavy', extras: ['spikes'], pal: { base: '#4f7a45', accent: '#e8e05a', glow: '#f6ff9a', joint: '#2f3a2c' },
     speed: 175, jet: 0.85, dissip: 15, heatMax: 100,
     hp: { head: 66, chest: 222, larm: 80, rarm: 80, lleg: 98, rleg: 98 },
-    weapons: [['scatter', 'rarm'], ['flamer', 'larm'], ['ac', 'chest']],
-    desc: 'רחב ונמוך. נדחק מקרוב עם רסס ולהביור.',
+    weapons: [['scatter', 'rarm'], ['flamer', 'larm'], ['grenade', 'lsh'], ['ac', 'chest']],
+    desc: 'רחב ונמוך. נדחק מקרוב עם רסס, להביור ורימונים.',
   },
   {
     id: 'golyat', name: 'גוליית', code: 'GLT-8', cls: 'כבד מאוד', scale: 1.28, xs: 1.18, head: 'cyclops',
     torso: 'hunch', legs: 'heavy', extras: ['spikes', 'fins'], pal: { base: '#6a4a7a', accent: '#5ff0ff', glow: '#b8fbff', joint: '#2e2433' },
     speed: 100, jet: 0.45, dissip: 14, heatMax: 120,
     hp: { head: 96, chest: 350, larm: 126, rarm: 126, lleg: 152, rleg: 152 },
-    weapons: [['rail', 'rarm'], ['plasma', 'larm'], ['missiles', 'lsh'], ['ac', 'rsh'], ['mg', 'chest']],
-    desc: 'הכבד מכולם. תותח מסילה, פלזמה וטילים, אבל זוחל.',
+    weapons: [['rail', 'rarm'], ['cannon', 'larm'], ['lrm', 'lsh'], ['plasma', 'rsh'], ['mg', 'chest']],
+    desc: 'הכבד מכולם. תותח מסילה, תותח כבד, פלזמה וטילים ארוכי טווח.',
   },
 ];
 // Lightest to heaviest, so the menu and the random opponent follow weight.
