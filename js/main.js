@@ -780,6 +780,19 @@
     const k = b.dataset.k;
     bindHold(b, () => { touch[k] = true; }, () => { touch[k] = false; });
   });
+  // The fire button is also an aiming stick: hold to fire, slide the thumb to turn the torso.
+  {
+    const fb = document.querySelector('#touch .fire');
+    let last = null;
+    fb.addEventListener('pointerdown', (e) => { last = { x: e.clientX, y: e.clientY }; });
+    fb.addEventListener('pointermove', (e) => {
+      if (!last) return;
+      lookDX += (e.clientX - last.x) * 2.2; lookDY += (e.clientY - last.y) * 2.2;
+      last = { x: e.clientX, y: e.clientY };
+    });
+    const end = () => { last = null; };
+    fb.addEventListener('pointerup', end); fb.addEventListener('pointercancel', end); fb.addEventListener('lostpointercapture', end);
+  }
   function buildTouchWeapons() {
     const box = $('touchWeapons');
     touch.weapon = [];

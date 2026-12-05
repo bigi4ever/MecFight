@@ -31,7 +31,7 @@ class Mech3D {
     this.vy = 0;
     this.onGround = true;
     this.speed = chassis.speed * 0.11;
-    this.turnRate = 0.45 + chassis.speed / 270 * 1.1;
+    this.turnRate = (0.45 + chassis.speed / 270 * 1.1) * 1.6; // legs, rad/s
     this.radius = 3.4 * this.X;
     this.walkT = 0;
     this.parts = {};
