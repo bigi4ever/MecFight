@@ -184,3 +184,5 @@ kbd {
   .touch { max-width: 900px; margin-inline: auto; margin-top: 6px; }
   .touch button { min-height: 52px; }
 }
+
+a.ghost { text-decoration: none; display: inline-flex; align-items: center; }

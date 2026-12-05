@@ -143,10 +143,13 @@ class FX {
   }
 
   // A torn-off piece keeps its look and flies off with a spin.
-  debrisFrom(obj, push) {
-    obj.updateWorldMatrix(true, true);
-    const c = obj.clone(true);
-    obj.matrixWorld.decompose(c.position, c.quaternion, c.scale);
+  debrisFrom(obj, push, raw) {
+    let c = obj;
+    if (!raw) {
+      obj.updateWorldMatrix(true, true);
+      c = obj.clone(true);
+      obj.matrixWorld.decompose(c.position, c.quaternion, c.scale);
+    }
     c.visible = true;
     c.traverse((o) => { o.visible = true; o.userData = {}; });
     this.scene.add(c);

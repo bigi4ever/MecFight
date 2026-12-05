@@ -210,7 +210,9 @@ class World {
       m.castShadow = true; m.receiveShadow = true;
       this.scene.add(m);
       this.blockers.push(m);
-      this.rocks.push({ x, z, r: size * 0.9, top: gy + size * 0.8 });
+      const rock = { x, z, r: size * 0.9, top: gy + size * 0.8, hp: size * 7, mesh: m, size };
+      m.userData.rock = rock;
+      this.rocks.push(rock);
     }
   }
 
@@ -230,15 +232,110 @@ class World {
     const trunk = new THREE.CylinderGeometry(0.4, 0.5, 3, 5);
     const mk = (g, color) => new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial({ color }), pts.length);
     const iC = mk(cone, '#2c4436'), iS = mk(cap, '#e9eef2'), iT = mk(trunk, '#4a3a2e');
-    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p = new THREE.Vector3();
-    pts.forEach(([x, z, k], i) => {
-      const gy = this.groundY(x, z);
-      sc.set(k, k, k);
-      m4.compose(p.set(x, gy + 1.5 * k, z), q, sc); iT.setMatrixAt(i, m4);
-      m4.compose(p.set(x, gy + 8 * k, z), q, sc); iC.setMatrixAt(i, m4);
-      m4.compose(p.set(x, gy + 12.2 * k, z), q, sc); iS.setMatrixAt(i, m4);
+    this.treeMeshes = [iC, iS, iT];
+    this.trees = pts.map(([x, z, k]) => ({ x, z, k, gy: this.groundY(x, z), hp: 6 * k, state: 'up', t: 0, q: new THREE.Quaternion(), axis: new THREE.Vector3() }));
+    this.trees.forEach((t, i) => this.placeTree(i));
+    for (const im of [iC, iS, iT]) {
+      im.castShadow = true;
+      im.userData.trees = true;
+      im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      this.scene.add(im);
+    }
+    // Trunk and crown stop shots while the tree stands.
+    this.blockers.push(iC, iT);
+  }
+
+  // Position one tree's three pieces, rotated about its base when falling.
+  placeTree(i) {
+    const t = this.trees[i], k = t.k;
+    const m4 = this._m4 || (this._m4 = new THREE.Matrix4());
+    const sc = new THREE.Vector3(k, k, k), base = new THREE.Vector3(t.x, t.gy, t.z), off = new THREE.Vector3();
+    const parts = [[2, 1.5], [0, 8], [1, 12.2]];
+    for (const [mi, h] of parts) {
+      off.set(0, h * k, 0).applyQuaternion(t.q).add(base);
+      m4.compose(off, t.q, t.state === 'gone' ? sc.clone().setScalar(0.0001) : sc);
+      this.treeMeshes[mi].setMatrixAt(i, m4);
+      this.treeMeshes[mi].instanceMatrix.needsUpdate = true;
+    }
+  }
+
+  // A tree falls away from whatever hit it.
+  fellTree(i, from) {
+    const t = this.trees[i];
+    if (t.state !== 'up') return;
+    t.state = 'falling';
+    t.t = 0;
+    const dir = new THREE.Vector3(t.x - from.x, 0, t.z - from.z);
+    if (dir.lengthSq() < 0.01) dir.set(1, 0, 0);
+    dir.normalize();
+    t.axis.set(dir.z, 0, -dir.x);
+    return t;
+  }
+
+  // Damage to scenery: trees fall, rocks shatter. Returns true if something broke.
+  damageScenery(obj, instanceId, dmg, from, fx) {
+    if (obj.userData.trees) {
+      const t = this.trees[instanceId];
+      if (!t || t.state !== 'up') return false;
+      t.hp -= dmg;
+      fx.sparks(new THREE.Vector3(t.x, t.gy + 5 * t.k, t.z), 3, '#c9a27a');
+      if (t.hp <= 0) { this.fellTree(instanceId, from); Sfx.land(); return true; }
+      return false;
+    }
+    const rock = obj.userData.rock;
+    if (!rock || rock.hp <= 0) return false;
+    rock.hp -= dmg;
+    if (rock.hp > 0) { fx.dust(rock.mesh.position, 1); return false; }
+    this.shatterRock(rock, fx);
+    return true;
+  }
+
+  shatterRock(rock, fx) {
+    rock.hp = 0;
+    this.scene.remove(rock.mesh);
+    this.blockers.splice(this.blockers.indexOf(rock.mesh), 1);
+    this.rocks.splice(this.rocks.indexOf(rock), 1);
+    const p = rock.mesh.position;
+    fx.dust(p, 8);
+    fx.boom(p, rock.size * 0.5, '#c8c2bb');
+    for (let i = 0; i < 7; i++) {
+      const c = new THREE.Mesh(rock.mesh.geometry, rock.mesh.material);
+      c.scale.setScalar(rock.size * rand(0.15, 0.3));
+      c.position.copy(p).add(new THREE.Vector3(rand(-1, 1), rand(0, 1), rand(-1, 1)).multiplyScalar(rock.size * 0.5));
+      c.castShadow = true;
+      fx.debrisFrom(c, new THREE.Vector3(rand(-8, 8), rand(2, 8), rand(-8, 8)), true);
+    }
+    Sfx.boom();
+  }
+
+  // Blast damage to scenery around a point.
+  splashScenery(p, radius, dmg, fx) {
+    this.trees.forEach((t, i) => {
+      if (t.state === 'up' && Math.hypot(t.x - p.x, t.z - p.z) < radius + 2 && p.y < t.gy + 14 * t.k) {
+        t.hp -= dmg;
+        if (t.hp <= 0) this.fellTree(i, p);
+      }
     });
-    for (const im of [iC, iS, iT]) { im.castShadow = true; this.scene.add(im); }
+    for (const r of this.rocks.slice()) {
+      if (r.mesh.position.distanceTo(p) < radius + r.size) {
+        r.hp -= dmg * 0.6;
+        if (r.hp <= 0) this.shatterRock(r, fx);
+      }
+    }
+  }
+
+  // Mechs walking into trees knock them over.
+  trample(pos, r) {
+    this.trees.forEach((t, i) => {
+      if (t.state === 'up' && Math.abs(t.x - pos.x) < r + 1.5 && Math.abs(t.z - pos.z) < r + 1.5 && Math.hypot(t.x - pos.x, t.z - pos.z) < r + 1) {
+        this.fellTree(i, pos);
+      }
+    });
+  }
+
+  isLiveHit(h) {
+    if (h.object.userData.trees) { const t = this.trees[h.instanceId]; return t && t.state === 'up'; }
+    return true;
   }
 
   buildSnow() {
@@ -256,6 +353,20 @@ class World {
   }
 
   update(dt, center) {
+    this.trees.forEach((t, i) => {
+      if (t.state !== 'falling') return;
+      t.t += dt;
+      const a = Math.min(1, (t.t / 1.3) ** 2) * 1.5;
+      t.q.setFromAxisAngle(t.axis, a);
+      this.placeTree(i);
+      if (t.t >= 1.3) { t.state = 'down'; t.t = 0; }
+    });
+    for (let i = 0; i < this.trees.length; i++) {
+      const t = this.trees[i];
+      if (t.state !== 'down') continue;
+      t.t += dt;
+      if (t.t > 12) { t.state = 'gone'; this.placeTree(i); }
+    }
     const p = this.snow.geometry.attributes.position;
     for (let i = 0; i < p.count; i++) {
       let y = p.getY(i) - dt * 3.5;

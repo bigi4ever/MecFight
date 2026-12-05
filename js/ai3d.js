@@ -16,7 +16,8 @@ class Pilot3D {
     this.errT = 0;
     this.losT = 0;
     this.los = true;
-    this.range = mech.weapons.reduce((a, w) => a + W3.pref(w.def), 0) / mech.weapons.length;
+    // Preferred fighting distance: close enough to keep the pressure on.
+    this.range = Math.min(170, 0.6 * mech.weapons.reduce((a, w) => a + W3.pref(w.def), 0) / mech.weapons.length);
     this.errScale = diff.aim * 0.075; // metres of aiming error
     this.tmp = new THREE.Vector3();
   }
@@ -56,13 +57,14 @@ class Pilot3D {
     this.modeT -= dt;
     if (this.modeT <= 0) {
       if (dist > this.range + 60) this.mode = 'approach';
-      else if (dist < this.range - 60) this.mode = 'retreat';
+      else if (dist < this.range * 0.45) this.mode = 'retreat';
       else this.mode = Math.random() < 0.75 ? 'strafe' : 'hold';
       if (Math.random() < 0.35) this.strafe *= -1;
       this.modeT = rand(1.5, 3.5) / this.d.agility;
     }
     let heading = toEnemy, throttle = 1;
-    if (this.mode === 'retreat') { heading = toEnemy + Math.PI + this.strafe * 0.6; }
+    // Back off while still facing the enemy, so the guns keep firing.
+    if (this.mode === 'retreat') { heading = toEnemy + this.strafe * 0.4; throttle = -1; }
     else if (this.mode === 'strafe') { heading = toEnemy + this.strafe * Math.PI / 2; }
     else if (this.mode === 'hold') { throttle = 0; }
     else heading = toEnemy + this.strafe * 0.35;

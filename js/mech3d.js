@@ -3,6 +3,7 @@
 
 const TWIST = 1.75;          // how far the torso can turn from the legs (rad)
 const JET3 = 40;             // jump-jet thrust, m/s²
+const JET_FWD = 30;          // jump-jet forward push, m/s²
 const SCORCH3 = new THREE.Color('#2b2421');
 const _v1 = new THREE.Vector3();
 const _box = new THREE.Box3();
@@ -317,7 +318,10 @@ class Mech3D {
     this.legYaw = wrapAngle(this.legYaw + turn * this.turnRate * dt * (lf < 0.5 ? 0.6 : 1));
     this.turned = wrapAngle(this.legYaw - oldYaw);
     const target = throttle * this.speed * lf * (throttle < 0 ? 0.55 : 1);
-    const acc = (this.onGround ? 14 : 4) * (1.4 - this.s * 0.4);
+    // In the air the mech keeps its momentum; it only slows down gently.
+    const jetOn = jet && this.fuel > 0.02;
+    const coasting = Math.abs(this.fwdV) > Math.abs(target) && Math.sign(this.fwdV) !== -Math.sign(target);
+    const acc = (jetOn && coasting ? 0.4 : !this.onGround ? (coasting ? 1.5 : 4) : 14) * (1.4 - this.s * 0.4);
     this.fwdV += clamp(target - this.fwdV, -acc * dt, acc * dt);
 
     const f = this.forward(this.legYaw, _v1);
@@ -325,8 +329,12 @@ class Mech3D {
     this.pos.z += f.z * this.fwdV * dt;
 
     this.jetting = false;
-    if (jet && this.fuel > 0.02) {
+    if (jetOn) {
       this.vy += JET3 * this.c.jet * dt * (lf < 0.5 ? 0.75 : 1);
+      // Jets also push the mech the way it is heading (backwards when reversing).
+      const dir = throttle < 0 ? -1 : 1;
+      const cap = this.speed * 1.8;
+      this.fwdV = clamp(this.fwdV + dir * JET_FWD * this.c.jet * dt, -cap * 0.6, cap);
       this.fuel = Math.max(0, this.fuel - 0.45 * dt);
       this.heat += 10 * dt;
       this.jetting = true;

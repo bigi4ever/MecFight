@@ -58,12 +58,20 @@
       ray.near = 0; ray.far = max;
       const list = tgt && tgt.alive ? tgt.hitList().concat(world.blockers) : world.blockers;
       const hits = ray.intersectObjects(list, false);
-      const best = hits[0];
+      const best = hits.find((h) => world.isLiveHit(h));
       const dist = best ? best.distance : Infinity;
       const td = world.terrainRay(origin, dir, Math.min(max, dist));
       if (td < dist) return { dist: td, point: origin.clone().addScaledVector(dir, td), ground: true };
-      if (best) return { dist, point: best.point.clone(), hit: best.object.userData.hit, mech: best.object.userData.mech };
+      if (best) {
+        const u = best.object.userData;
+        return { dist, point: best.point.clone(), hit: u.hit, mech: u.mech, scenery: u.hit ? null : best.object, instanceId: best.instanceId };
+      }
       return null;
+    },
+
+    // A shot that hit a tree or a rock damages it.
+    hitScenery(r, dmg, from) {
+      if (r && r.scenery) world.damageScenery(r.scenery, r.instanceId, dmg, from, fx);
     },
 
     lineOfSight(from, to, target) {
@@ -71,7 +79,7 @@
       const len = d.length();
       d.divideScalar(len);
       ray.set(from, d); ray.near = 0; ray.far = len - 2;
-      if (ray.intersectObjects(world.blockers, false).length) return false;
+      if (ray.intersectObjects(world.blockers, false).some((h) => world.isLiveHit(h))) return false;
       return world.terrainRay(from, d, len - 2) === Infinity;
     },
 
@@ -96,12 +104,13 @@
         const end = r ? r.point : muzzle.clone().addScaledVector(dir, max);
         if (d.type === 'beam') {
           if (r && r.hit) this.applyHit(tgt, r.hit, d.dmg, r.point, shooter);
-          else if (r) fx.sparks(r.point, 4);
+          else if (r) { fx.sparks(r.point, 4); this.hitScenery(r, d.dmg, muzzle); }
           fx.beam(muzzle, end, d.color, d.width * 0.07, 0.15);
           fx.flash(muzzle, d.color, 1.2);
           if (near) { if (d.dmg < 5) Sfx.pulse(); else Sfx.laser(); }
         } else {
           if (r && r.hit) { this.applyHit(tgt, r.hit, d.dmg, r.point, shooter, true); tgt.heat += d.heatTarget; }
+          else this.hitScenery(r, d.dmg, muzzle);
           const len = muzzle.distanceTo(end);
           for (let i = 0; i < 3; i++) fx.fire(muzzle, dir.clone().multiplyScalar(len / 0.32 * rand(0.8, 1.05)).add(new THREE.Vector3(rand(-2, 2), rand(-2, 2), rand(-2, 2))));
           if (near) Sfx.flame();
@@ -182,6 +191,7 @@
     // Area damage: full to what was hit directly, less to everything else nearby.
     splash(tgt, point, dmg, radius, shooter, direct, color) {
       fx.boom(point, radius * 0.8, color);
+      world.splashScenery(point, radius, dmg, fx);
       if (shooter === this.player || point.distanceTo(this.player.pos) < 200) Sfx.boom();
       if (!tgt.alive) return;
       const b = new THREE.Box3();
@@ -279,6 +289,7 @@
         else if (r.hit) G.applyHit(s.tgt, r.hit, s.dmg, r.point, s.shooter);
         else {
           if (r.ground) fx.dust(r.point, 2); else fx.sparks(r.point, 3);
+          G.hitScenery(r, s.dmg, s.shooter.pos);
           if (s.kind === 'shell' || s.kind === 'missile' || s.kind === 'slug') fx.boom(r.point, 1.5);
         }
         remove = true;
@@ -469,6 +480,7 @@
       const ein = G.state === 'play' ? G.pilot.update(dt, G.player, G) : { throttle: 0, turn: 0 };
       G.enemy.update(dt, ein, world, G);
       separate();
+      for (const m of [G.player, G.enemy]) if (m.alive) world.trample(m.pos, m.radius);
       updateCamera(dt);
       if (G.state === 'play' && fighting) playerFire();
     } else {
