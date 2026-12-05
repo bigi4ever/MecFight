@@ -20,7 +20,8 @@ class Mech3D {
   constructor(chassis, side, x, z, yaw, scene) {
     this.c = chassis;
     this.side = side;
-    this.pal = PALETTES[side];
+    // Your robot wears its own colours; the enemy is always red so it stands out.
+    this.pal = side === 'player' && chassis.pal ? chassis.pal : PALETTES[side];
     this.s = chassis.scale;
     this.X = chassis.scale * (chassis.xs || 1);
     this.pos = new THREE.Vector3(x, 0, z);
@@ -65,7 +66,7 @@ class Mech3D {
   build(scene) {
     const S = this.s, X = this.X, pal = this.pal;
     const mats = {
-      joint: new THREE.MeshStandardMaterial({ color: '#3a3f44', roughness: 0.6, metalness: 0.5 }),
+      joint: new THREE.MeshStandardMaterial({ color: pal.joint || '#3a3f44', roughness: 0.6, metalness: 0.5 }),
       accent: new THREE.MeshStandardMaterial({ color: pal.accent, roughness: 0.5, metalness: 0.2 }),
       glow: new THREE.MeshBasicMaterial({ color: pal.glow }),
       black: new THREE.MeshBasicMaterial({ color: '#141213' }),
@@ -105,16 +106,39 @@ class Mech3D {
     this.legsG = legsG;
     box(2.4 * X, 1.0 * S, 1.7 * S, mats.joint, legsG, 0, hipY, 0, { k: 'chest' });
     this.legs = {};
+    const legStyle = this.c.legs || 'biped';
+    const T = legStyle === 'heavy' ? 1.35 : legStyle === 'bird' ? 0.85 : 1; // leg thickness
+    // A static tilt inside an animated joint, so bird legs keep their backward knee while walking.
+    const tilt = (parent, a) => { const t = new THREE.Group(); t.rotation.x = a; parent.add(t); return t; };
     for (const [k, side] of [['lleg', 1], ['rleg', -1]]) {
       const pm = this.partMats[k], hit = { k };
-      const hip = new THREE.Group(); hip.position.set(side * 1.15 * X, hipY, 0); legsG.add(hip);
-      box(1.15 * X, 2.9 * S, 1.4 * S, pm, hip, 0, -1.45 * S, 0, hit);
+      const hip = new THREE.Group(); hip.position.set(side * 1.15 * X * (legStyle === 'heavy' ? 1.12 : 1), hipY, 0); legsG.add(hip);
+      if (legStyle === 'bird') {
+        // Thigh leans forward, shin back, foot flat: a reverse-jointed walker.
+        const L1 = 3.35 * S, L2 = 2.55 * S;
+        const th = tilt(hip, -0.6);
+        box(1.0 * X * T, L1, 1.3 * S * T, pm, th, 0, -L1 / 2, 0, hit);
+        box(1.3 * X, 0.9 * S, 1.3 * S, mats.joint, th, 0, 0, 0, hit);
+        const knee = new THREE.Group(); knee.position.set(0, -L1, 0); th.add(knee);
+        const sh = tilt(knee, 1.2);
+        box(1.1 * X, 0.8 * S, 0.8 * S, mats.joint, sh, 0, 0, 0, hit);
+        box(0.8 * X * T, L2, 0.95 * S * T, pm, sh, 0, -L2 / 2, 0, hit);
+        box(0.3 * X, L2 * 0.6, 0.1 * S, mats.accent, sh, 0, -L2 / 2, -0.5 * S, hit);
+        const ankle = new THREE.Group(); ankle.position.set(0, -L2, 0); sh.add(ankle);
+        const ft = tilt(ankle, -0.6);
+        box(1.3 * X, 0.4 * S, 2.6 * S, mats.joint, ft, 0, -0.2 * S, 0.5 * S, hit);
+        box(0.4 * X, 0.3 * S, 1.0 * S, mats.joint, ft, 0, -0.25 * S, -0.9 * S, hit);
+        this.legs[k] = { hip, knee, ankle };
+        continue;
+      }
+      box(1.15 * X * T, 2.9 * S, 1.4 * S * T, pm, hip, 0, -1.45 * S, 0, hit);
       const knee = new THREE.Group(); knee.position.set(0, -2.8 * S, 0); hip.add(knee);
-      box(1.25 * X, 0.8 * S, 0.8 * S, mats.joint, knee, 0, 0, 0.45 * S, hit);
-      box(1.0 * X, 2.1 * S, 1.2 * S, pm, knee, 0, -1.05 * S, -0.1 * S, hit);
-      box(0.35 * X, 1.2 * S, 0.1 * S, mats.accent, knee, 0, -1.0 * S, 0.52 * S, hit);
+      box(1.25 * X * T, 0.8 * S, 0.8 * S * T, mats.joint, knee, 0, 0, 0.45 * S, hit);
+      box(1.0 * X * T, 2.1 * S, 1.2 * S * T, pm, knee, 0, -1.05 * S, -0.1 * S, hit);
+      box(0.35 * X, 1.2 * S, 0.1 * S, mats.accent, knee, 0, -1.0 * S, 0.52 * S * T, hit);
+      if (legStyle === 'heavy') box(1.5 * X * T, 1.0 * S, 0.5 * S, pm, knee, 0, 0.1 * S, 0.75 * S * T, hit); // knee armour
       const ankle = new THREE.Group(); ankle.position.set(0, -2.1 * S, 0); knee.add(ankle);
-      box(1.6 * X, 0.45 * S, 2.4 * S, mats.joint, ankle, 0, -0.2 * S, 0.35 * S, hit);
+      box(1.6 * X * T, 0.45 * S, 2.4 * S * (legStyle === 'heavy' ? 1.15 : 1), mats.joint, ankle, 0, -0.2 * S, 0.35 * S, hit);
       this.legs[k] = { hip, knee, ankle };
     }
 
@@ -124,7 +148,24 @@ class Mech3D {
     root.add(torsoG);
     this.torsoG = torsoG;
     const cm = this.partMats.chest, ch = { k: 'chest' };
-    box(3.4 * X, 2.9 * S, 2.4 * S, cm, torsoG, 0, 1.75 * S, 0, ch);
+    const torso = this.c.torso || 'box';
+    if (torso === 'round') {
+      add(GEO.sphere, cm, torsoG, 1.95 * X, 1.65 * S, 1.55 * S, 0, 1.8 * S, 0, ch);
+      box(2.6 * X, 0.5 * S, 1.6 * S, mats.joint, torsoG, 0, 0.45 * S, 0, ch);
+    } else if (torso === 'wedge') {
+      box(3.0 * X, 2.5 * S, 2.2 * S, cm, torsoG, 0, 1.6 * S, -0.1 * S, ch);
+      const prow = box(2.6 * X, 1.4 * S, 1.8 * S, cm, torsoG, 0, 2.6 * S, 0.7 * S, ch);
+      prow.rotation.x = 0.45;
+    } else if (torso === 'hunch') {
+      box(3.6 * X, 2.7 * S, 2.6 * S, cm, torsoG, 0, 1.65 * S, 0, ch);
+      const hump = box(3.2 * X, 1.6 * S, 2.4 * S, cm, torsoG, 0, 3.1 * S, -0.5 * S, ch);
+      hump.rotation.x = -0.25;
+    } else box(3.4 * X, 2.9 * S, 2.4 * S, cm, torsoG, 0, 1.75 * S, 0, ch);
+    const ex = this.c.extras || [];
+    if (ex.includes('fins')) for (const sx of [-1, 1]) {
+      const f = box(0.18 * S, 2.2 * S, 1.3 * S, mats.accent, torsoG, sx * 0.9 * X, 3.4 * S, -1.5 * S, ch);
+      f.rotation.x = -0.5; f.rotation.z = sx * 0.2;
+    }
     box(2.2 * X, 1.6 * S, 0.3 * S, cm, torsoG, 0, 1.95 * S, 1.3 * S, ch);
     box(0.35 * X, 1.5 * S, 0.32 * S, mats.accent, torsoG, 0.95 * X, 1.95 * S, 1.33 * S, ch);
     box(0.35 * X, 1.5 * S, 0.32 * S, mats.accent, torsoG, -0.95 * X, 1.95 * S, 1.33 * S, ch);
@@ -137,12 +178,21 @@ class Mech3D {
 
     // Head.
     const headG = new THREE.Group();
-    headG.position.set(0, 3.65 * S, 0.35 * S);
+    headG.position.set(0, (this.c.torso === 'hunch' ? 3.2 : 3.65) * S, (this.c.torso === 'hunch' ? 1.0 : 0.35) * S);
     torsoG.add(headG);
     this.headG = headG;
     const hm = this.partMats.head, hh = { k: 'head' };
     const style = this.c.head || 'visor';
-    if (style === 'dome') {
+    if (style === 'cyclops') {
+      box(1.5 * S, 0.95 * S, 1.3 * S, hm, headG, 0, 0, 0, hh);
+      add(GEO.sphere, mats.glow, headG, 0.38 * S, 0.38 * S, 0.2 * S, 0, 0.05 * S, 0.66 * S, hh);
+      box(1.6 * S, 0.12 * S, 0.12 * S, mats.joint, headG, 0, 0.45 * S, 0.62 * S, hh);
+    } else if (style === 'crest') {
+      box(1.2 * S, 1.0 * S, 1.5 * S, hm, headG, 0, 0, 0, hh);
+      box(0.9 * S, 0.22 * S, 0.1 * S, mats.glow, headG, 0, 0.1 * S, 0.77 * S, hh);
+      const cr = box(0.16 * S, 0.9 * S, 1.6 * S, mats.accent, headG, 0, 0.7 * S, -0.2 * S, hh);
+      cr.rotation.x = -0.3;
+    } else if (style === 'dome') {
       add(GEO.sphere, hm, headG, 0.85 * S, 0.7 * S, 0.85 * S, 0, 0.1 * S, 0, hh);
       add(GEO.sphere, mats.glow, headG, 0.25 * S, 0.22 * S, 0.1 * S, 0, 0.15 * S, 0.8 * S, hh);
     } else {
@@ -162,6 +212,10 @@ class Mech3D {
       const sh = new THREE.Group(); sh.position.set(side * (1.7 * X + 0.75 * S), 2.7 * S, 0); torsoG.add(sh);
       box(1.5 * S, 1.15 * S, 1.8 * S, pm, sh, side * 0.15 * S, 0.25 * S, 0, hit);
       box(1.52 * S, 0.18 * S, 1.82 * S, mats.accent, sh, side * 0.15 * S, 0.55 * S, 0, hit);
+      if (ex.includes('spikes')) for (const dz of [-0.45, 0.45]) {
+        const sp = add(GEO.coneZ, mats.joint, sh, 0.22 * S, 0.22 * S, 0.9 * S, side * 0.35 * S, 1.05 * S, dz * S, hit);
+        sp.rotation.x = -Math.PI / 2;
+      }
       box(0.85 * S, 1.9 * S, 0.85 * S, mats.joint, sh, 0, -1.0 * S, 0, hit);
       const elbow = new THREE.Group(); elbow.position.set(0, -2.0 * S, 0); sh.add(elbow);
       box(1.1 * S, 1.1 * S, 2.4 * S, pm, elbow, 0, 0, 0.8 * S, hit);

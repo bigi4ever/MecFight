@@ -60,10 +60,13 @@ const WEAPONS = {
   mortar:   { name: 'מרגמה',        type: 'mortar',  dmg: 10,  cd: 4.5,  heat: 3,    spread: 26, hp: 14, speed: 520, ammo: 12, splash: 54, pref: 700 },
 };
 
-// xs = body width factor, head = head style (visor / dome / slit / twin).
+// xs = body width factor, head = head style (visor / dome / slit / twin / cyclops / crest).
+// legs = biped / bird (knees bend backwards) / heavy; torso = box / round / wedge / hunch;
+// extras = decorations; pal = the colours of this robot when you drive it (the enemy is always red).
 const CHASSIS = [
   {
     id: 'barak', name: 'ברק', code: 'BRK-1', cls: 'קל', scale: 0.86, xs: 0.95, head: 'twin',
+    torso: 'box', legs: 'biped', extras: [], pal: { base: '#d9dee0', accent: '#2fc4b2', glow: '#86fff0', joint: '#3a3f44' },
     speed: 270, jet: 1.25, dissip: 16, heatMax: 100,
     hp: { head: 45, chest: 134, larm: 48, rarm: 48, lleg: 61, rleg: 61 },
     weapons: [['laser', 'rarm'], ['pulse', 'larm'], ['mg', 'chest']],
@@ -71,6 +74,7 @@ const CHASSIS = [
   },
   {
     id: 'tzel', name: 'צל', code: 'TSL-2', cls: 'קל', scale: 0.82, xs: 0.9, head: 'slit',
+    torso: 'wedge', legs: 'biped', extras: ['fins'], pal: { base: '#5c6670', accent: '#a7f05a', glow: '#d8ff9a', joint: '#2a2e33' },
     speed: 250, jet: 1.35, dissip: 15, heatMax: 100,
     hp: { head: 42, chest: 115, larm: 42, rarm: 42, lleg: 54, rleg: 54 },
     weapons: [['rail', 'rarm'], ['pulse', 'larm']],
@@ -78,6 +82,7 @@ const CHASSIS = [
   },
   {
     id: 'netz', name: 'נץ', code: 'NTZ-4', cls: 'קל', scale: 0.92, xs: 0.95, head: 'dome',
+    torso: 'round', legs: 'bird', extras: [], pal: { base: '#e3c46a', accent: '#2b6fd6', glow: '#9fd0ff', joint: '#4a4134' },
     speed: 235, jet: 1.3, dissip: 15, heatMax: 100,
     hp: { head: 51, chest: 154, larm: 58, rarm: 58, lleg: 70, rleg: 70 },
     weapons: [['srm', 'rsh'], ['pulse', 'rarm'], ['flamer', 'larm']],
@@ -85,6 +90,7 @@ const CHASSIS = [
   },
   {
     id: 'oz', name: 'עוז', code: 'OZ-3', cls: 'בינוני', scale: 1, xs: 1, head: 'visor',
+    torso: 'box', legs: 'biped', extras: [], pal: { base: '#c9d1d4', accent: '#2fc4b2', glow: '#86fff0', joint: '#3a3f44' },
     speed: 200, jet: 1, dissip: 14, heatMax: 100,
     hp: { head: 61, chest: 192, larm: 70, rarm: 70, lleg: 86, rleg: 86 },
     weapons: [['laser', 'rarm'], ['ac', 'larm'], ['missiles', 'rsh']],
@@ -92,6 +98,7 @@ const CHASSIS = [
   },
   {
     id: 'seraph', name: 'שרף', code: 'SRF-5', cls: 'בינוני', scale: 1, xs: 1.02, head: 'slit',
+    torso: 'box', legs: 'biped', extras: ['spikes'], pal: { base: '#b4553a', accent: '#ffb02e', glow: '#ffe08a', joint: '#3b2c27' },
     speed: 190, jet: 1, dissip: 17, heatMax: 100,
     hp: { head: 61, chest: 202, larm: 74, rarm: 74, lleg: 90, rleg: 90 },
     weapons: [['flamer', 'rarm'], ['flamer', 'larm'], ['heavy', 'chest'], ['srm', 'lsh']],
@@ -99,6 +106,7 @@ const CHASSIS = [
   },
   {
     id: 'sela', name: 'סלע', code: 'SLA-7', cls: 'כבד', scale: 1.14, xs: 1.05, head: 'visor',
+    torso: 'hunch', legs: 'heavy', extras: [], pal: { base: '#7d8a6a', accent: '#e8d36a', glow: '#fff3b0', joint: '#3c4236' },
     speed: 135, jet: 0.7, dissip: 12, heatMax: 100,
     hp: { head: 77, chest: 264, larm: 96, rarm: 96, lleg: 118, rleg: 118 },
     weapons: [['rail', 'rarm'], ['laser', 'larm'], ['missiles', 'lsh'], ['laser', 'chest']],
@@ -106,6 +114,7 @@ const CHASSIS = [
   },
   {
     id: 'raam', name: 'רעם', code: 'RAM-6', cls: 'כבד', scale: 1.12, xs: 1.12, head: 'dome',
+    torso: 'round', legs: 'heavy', extras: ['spikes'], pal: { base: '#4f6f8f', accent: '#f2f2f2', glow: '#bfe6ff', joint: '#2c3540' },
     speed: 140, jet: 0.75, dissip: 13, heatMax: 100,
     hp: { head: 77, chest: 269, larm: 99, rarm: 99, lleg: 122, rleg: 122 },
     weapons: [['scatter', 'rarm'], ['ac', 'larm'], ['mortar', 'lsh'], ['mg', 'chest']],
@@ -113,12 +122,47 @@ const CHASSIS = [
   },
   {
     id: 'anak', name: 'ענק', code: 'ANK-9', cls: 'כבד מאוד', scale: 1.24, xs: 1.12, head: 'twin',
+    torso: 'hunch', legs: 'heavy', extras: ['fins'], pal: { base: '#8a7f74', accent: '#d64545', glow: '#ffb0a0', joint: '#3a3530' },
     speed: 105, jet: 0.5, dissip: 13, heatMax: 120,
     hp: { head: 93, chest: 336, larm: 122, rarm: 122, lleg: 147, rleg: 147 },
     weapons: [['plasma', 'rarm'], ['heavy', 'larm'], ['missiles', 'rsh'], ['mortar', 'lsh'], ['laser', 'chest']],
     desc: 'מבצר מהלך. חמישה נשקים, איטי מאוד ומתחמם מהר.',
   },
+  {
+    id: 'akrav', name: 'עקרב', code: 'AKR-2', cls: 'קל', scale: 0.9, xs: 0.92, head: 'cyclops',
+    torso: 'wedge', legs: 'bird', extras: ['fins'], pal: { base: '#2f3338', accent: '#ff3b6b', glow: '#ff9ab5', joint: '#1c1e21' },
+    speed: 260, jet: 1.2, dissip: 16, heatMax: 100,
+    hp: { head: 46, chest: 140, larm: 50, rarm: 50, lleg: 62, rleg: 62 },
+    weapons: [['pulse', 'rarm'], ['srm', 'rsh'], ['mg', 'chest']],
+    desc: 'רגלי ציפור קפיציות. רץ מהר, מטריד בטילים מונחים ומקלע.',
+  },
+  {
+    id: 'baz', name: 'בז', code: 'BAZ-3', cls: 'קל', scale: 0.88, xs: 0.9, head: 'crest',
+    torso: 'round', legs: 'bird', extras: ['fins'], pal: { base: '#f0efe8', accent: '#e05a2a', glow: '#ffd2a0', joint: '#4a4a52' },
+    speed: 240, jet: 1.6, dissip: 17, heatMax: 100,
+    hp: { head: 48, chest: 146, larm: 54, rarm: 54, lleg: 64, rleg: 64 },
+    weapons: [['laser', 'rarm'], ['laser', 'larm'], ['srm', 'lsh']],
+    desc: 'הסילונים החזקים ביותר. מרחף מעל השטח ויורה שני לייזרים.',
+  },
+  {
+    id: 'tanin', name: 'תנין', code: 'TNN-5', cls: 'בינוני', scale: 1.04, xs: 1.1, head: 'slit',
+    torso: 'round', legs: 'heavy', extras: ['spikes'], pal: { base: '#4f7a45', accent: '#e8e05a', glow: '#f6ff9a', joint: '#2f3a2c' },
+    speed: 175, jet: 0.85, dissip: 15, heatMax: 100,
+    hp: { head: 66, chest: 222, larm: 80, rarm: 80, lleg: 98, rleg: 98 },
+    weapons: [['scatter', 'rarm'], ['flamer', 'larm'], ['ac', 'chest']],
+    desc: 'רחב ונמוך. נדחק מקרוב עם רסס ולהביור.',
+  },
+  {
+    id: 'golyat', name: 'גוליית', code: 'GLT-8', cls: 'כבד מאוד', scale: 1.28, xs: 1.18, head: 'cyclops',
+    torso: 'hunch', legs: 'heavy', extras: ['spikes', 'fins'], pal: { base: '#6a4a7a', accent: '#5ff0ff', glow: '#b8fbff', joint: '#2e2433' },
+    speed: 100, jet: 0.45, dissip: 14, heatMax: 120,
+    hp: { head: 96, chest: 350, larm: 126, rarm: 126, lleg: 152, rleg: 152 },
+    weapons: [['rail', 'rarm'], ['plasma', 'larm'], ['missiles', 'lsh'], ['ac', 'rsh'], ['mg', 'chest']],
+    desc: 'הכבד מכולם. תותח מסילה, פלזמה וטילים, אבל זוחל.',
+  },
 ];
+// Lightest to heaviest, so the menu and the random opponent follow weight.
+CHASSIS.sort((a, b) => Object.values(a.hp).reduce((x, y) => x + y, 0) - Object.values(b.hp).reduce((x, y) => x + y, 0));
 
 // Self-repair: a part or weapon that is still standing heals once it
 // has not been hit for `delay` seconds. Destroyed parts never come back.

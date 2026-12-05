@@ -35,7 +35,7 @@
     shots: [], floaters: [], msgs: [], pending: [],
     aimYaw: 0, aimWant: 0, autoTurn: 0, aimPitch: 0, aimPoint: new THREE.Vector3(), aimDist: Infinity, hover: null,
     shake: 0, endT: -1, hitMarker: 0, dmgFlash: 0, time: 0, stats: null,
-    sel: { chassis: 3, enemy: 'random', diff: 'normal', map: 'snow' },
+    sel: { chassis: Math.max(0, CHASSIS.findIndex((c) => c.id === 'oz')), enemy: 'random', diff: 'normal', map: 'snow' },
 
     msg(text, color) {
       this.msgs.push({ text, color: color || HUD_INK, life: 3.2 });
@@ -706,12 +706,13 @@
       const dl = new THREE.DirectionalLight('#fff1dc', 1.2); dl.position.set(5, 8, 10); sc.add(dl);
       const cam = new THREE.PerspectiveCamera(30, 240 / 200, 0.5, 200);
       for (const c of CHASSIS) {
-        const m = new Mech3D(c, 'player', 0, 0, 0.55, sc);
-        m.torsoYaw = 0.45;
+        // Three-quarter view, so the leg and body shapes read; heavier robots get a camera further back.
+        const m = new Mech3D(c, 'player', 0, 0, 0.85, sc);
+        m.torsoYaw = 0.6;
         m.animate(0); m.paint();
         const h = 10.5 * c.scale;
-        cam.position.set(0, h * 0.58, 21);
-        cam.lookAt(0, h * 0.48, 0);
+        cam.position.set(0, h * 0.58, 22 * c.scale);
+        cam.lookAt(0, h * 0.5, 0);
         r.render(sc, cam);
         out.push(r.domElement.toDataURL('image/png'));
         sc.remove(m.root);
