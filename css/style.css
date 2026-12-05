@@ -161,6 +161,9 @@ a.ghost { text-decoration: none; display: inline-flex; align-items: center; }
 
 /* Phone during a fight: the arena fills the whole screen. */
 body.full { overflow: hidden; }
+.menuFull { display: none; }
+body.full .menuFull { display: inline-flex; margin-inline-start: auto; }
+body.full .menuFull + .go { margin-inline-start: 0; }
 body.full .stage {
   position: fixed; inset: 0; z-index: 100; width: 100vw; height: 100vh; height: 100dvh;
   border: 0; border-radius: 0; box-shadow: none;

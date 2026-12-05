@@ -445,6 +445,7 @@
     keys[e.code] = true;
     if (e.code === 'KeyP' || (e.code === 'Escape' && !locked)) togglePause();
     if (e.code === 'KeyM') toggleSound();
+    if (e.code === 'KeyF' && !G.mobile) toggleFull();
     if (e.code === 'KeyC' && G.player) G.aimYaw = G.aimWant = G.player.legYaw;
     if (e.code === 'Enter' && G.state === 'menu') startMatch(false);
   });
@@ -568,7 +569,7 @@
     hctx.clearRect(0, 0, w, h);
     if (G.state === 'menu' || !G.player) return;
     // Phone: HUD units follow the screen shape, a little larger so text stays readable.
-    VIEW_H = G.full ? 540 : 720;
+    VIEW_H = G.touchUI ? 540 : 720;
     VIEW_W = G.full ? Math.round(VIEW_H * w / h) : 1280;
     hctx.setTransform(w / VIEW_W, 0, 0, h / VIEW_H, 0, 0);
     updateTouchWeapons();
@@ -604,8 +605,9 @@
   const overlays = ['menu', 'pause', 'over'];
   function show(id) {
     for (const o of overlays) $(o).classList.toggle('hidden', o !== id);
-    setFull(G.mobile && id !== 'menu');
-    if (G.full) $('touch').classList.toggle('hidden', !!id); // no controls over a menu
+    // Phone: full screen during a fight. Computer: whenever the player turned it on.
+    setFull(G.mobile ? id !== 'menu' : G.wantFull);
+    if (G.full) $('touch').classList.toggle('hidden', !G.mobile || !!id); // no controls over a menu
     $('stage').classList.toggle('playing', id === null);
   }
 
@@ -766,11 +768,23 @@
   // Phone mode: the arena fills the screen and the controls sit on top of it.
   function setFull(on) {
     G.full = !!on;
+    G.touchUI = G.full && G.mobile;
     document.body.classList.toggle('full', G.full);
-    $('touch').classList.toggle('hidden', !G.full);
+    $('touch').classList.toggle('hidden', !G.touchUI);
+    for (const b of document.querySelectorAll('.fullBtn')) b.textContent = G.full ? 'יציאה ממסך מלא' : 'מסך מלא';
     if (G.full) requestAnimationFrame(() => { resize(); stickHome(); });
     else requestAnimationFrame(resize);
   }
+  // Computer: the button or F toggles full screen (the page also fills the window if the browser refuses).
+  function toggleFull() {
+    G.wantFull = !G.full;
+    if (G.wantFull) goFullscreen();
+    else if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    setFull(G.wantFull);
+  }
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement && G.wantFull && !G.mobile) { G.wantFull = false; setFull(false); }
+  });
   function goFullscreen() {
     const el = document.documentElement;
     try {
@@ -829,6 +843,7 @@
   $('quitBtn').addEventListener('click', toMenu);
   $('pauseBtn').addEventListener('click', togglePause);
   $('soundBtn').addEventListener('click', toggleSound);
+  for (const b of document.querySelectorAll('.fullBtn')) b.addEventListener('click', () => { toggleFull(); b.blur(); });
   G.mobile = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
   window.addEventListener('resize', () => { if (G.full) stickHome(); });
 

@@ -7,13 +7,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=14">
+<link rel="stylesheet" href="css/style.css?v=15">
 </head>
 <body>
 <header class="top">
   <h1>MecFight</h1>
   <p>דו־קרב רובוטים בתלת־ממד, עם נזק נפרד לכל איבר ולכל נשק</p>
   <a class="ghost sm" href="2d/index.html">גרסת דו־ממד</a>
+  <button class="ghost sm fullBtn">מסך מלא</button>
   <button class="ghost sm" id="soundBtn">צליל: פועל</button>
 </header>
 
@@ -43,6 +44,7 @@
           <div class="row"><span class="lbl">מפה</span><div class="seg" id="mapSeg"></div></div>
           <div class="row"><span class="lbl">יריב</span><div class="seg" id="enemySeg"></div></div>
           <div class="row"><span class="lbl">רמת קושי</span><div class="seg" id="diffSeg"></div></div>
+          <button class="ghost sm fullBtn menuFull">מסך מלא</button>
           <button class="go" id="startBtn">לקרב</button>
         </div>
         <div class="cards" id="cards"></div>
@@ -54,6 +56,7 @@
         <h2>מושהה</h2>
         <div class="btns">
           <button class="go" id="resumeBtn">המשך</button>
+          <button class="ghost fullBtn">מסך מלא</button>
           <button class="ghost" id="quitBtn">יציאה לתפריט</button>
         </div>
       </div>
@@ -83,7 +86,7 @@
         <li>עכבר: סיבוב הגו והכוונת (עד כ־100° מכיוון הרגליים; מעבר לזה הרגליים מסתובבות אחרי הכוונת) · <kbd>C</kbd>: יישור הגו לרגליים</li>
         <li><kbd>רווח</kbd> (להחזיק): מנועי סילון – מרימים ודוחפים קדימה (או אחורה בנסיעה לאחור)</li>
         <li>לחיצה שמאלית (להחזיק): ירי מכל הנשקים · <kbd>1</kbd>–<kbd>5</kbd>: נשק בודד</li>
-        <li><kbd>P</kbd> השהיה · <kbd>M</kbd> צליל</li>
+        <li><kbd>P</kbd> השהיה · <kbd>M</kbd> צליל · <kbd>F</kbd> מסך מלא</li>
         <li>בטלפון: המשחק במסך מלא. אגודל שמאל על הג׳ויסטיק מזיז את הרובוט, אגודל ימין גורר על המסך ומסובב את הגו והכוונת. גם כפתור האש עובד כך: מחזיקים כדי לירות ומחליקים כדי לכוון</li>
       </ul>
     </div>
@@ -104,14 +107,14 @@
   </section>
 </main>
 
-<script src="js/vendor/three.min.js?v=14"></script>
-<script src="js/config.js?v=14"></script>
-<script src="js/audio.js?v=14"></script>
-<script src="js/world.js?v=14"></script>
-<script src="js/fx.js?v=14"></script>
-<script src="js/mech3d.js?v=14"></script>
-<script src="js/ai3d.js?v=14"></script>
-<script src="js/hud.js?v=14"></script>
-<script src="js/main.js?v=14"></script>
+<script src="js/vendor/three.min.js?v=15"></script>
+<script src="js/config.js?v=15"></script>
+<script src="js/audio.js?v=15"></script>
+<script src="js/world.js?v=15"></script>
+<script src="js/fx.js?v=15"></script>
+<script src="js/mech3d.js?v=15"></script>
+<script src="js/ai3d.js?v=15"></script>
+<script src="js/hud.js?v=15"></script>
+<script src="js/main.js?v=15"></script>
 </body>
 </html>
