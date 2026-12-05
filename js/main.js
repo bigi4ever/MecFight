@@ -226,6 +226,8 @@
     onWeaponLost(m, w, withPart) {
       const c = m.weaponCenter(w);
       fx.boom(c, 2);
+      // A mech with no working weapon left cannot fight on: it is beaten.
+      if (m.alive && m.weapons.every((x) => !x.alive)) setTimeout(() => m.kill(this, 'כל הנשקים הושמדו'), 0);
       if (withPart) return;
       fx.debrisFrom(w.group, new THREE.Vector3(rand(-3, 3), 4, rand(-3, 3)));
       if (m === this.enemy) { this.msg(`${w.def.name} של היריב הושמד!`, '#7fe0d2'); this.stats.weaponsKilled++; }

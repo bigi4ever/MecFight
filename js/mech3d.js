@@ -43,7 +43,7 @@ class Mech3D {
       const d = WEAPONS[id];
       return {
         id, def: d, mount, part: MOUNTS[mount].part, idx: i,
-        hp: d.hp, max: d.hp, cd: rand(0, 0.4), ammo: d.ammo || Infinity,
+        hp: d.hp, max: d.hp, cd: rand(0, 0.4), ammo: d.ammo ? d.ammo * AMMO.mult : Infinity, ammoMax: d.ammo ? d.ammo * AMMO.mult : Infinity, ammoF: 0,
         alive: true, flash: 0, fired: 0, calm: 99, meshes: [],
       };
     });
@@ -290,6 +290,13 @@ class Mech3D {
     if (this.alive) {
       for (const k of PART_KEYS) this.repair(this.parts[k], dt);
       for (const w of this.weapons) this.repair(w, dt);
+      // Ammunition trickles back in, so a long fight never runs completely dry.
+      for (const w of this.weapons) {
+        if (!w.alive || w.ammo >= w.ammoMax) continue;
+        w.ammoF += w.ammoMax / AMMO.refill * dt;
+        const n = Math.floor(w.ammoF);
+        if (n > 0) { w.ammo = Math.min(w.ammoMax, w.ammo + n); w.ammoF -= n; }
+      }
     }
 
     if (!this.alive) {

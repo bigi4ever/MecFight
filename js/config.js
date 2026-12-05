@@ -124,6 +124,9 @@ const CHASSIS = [
 // has not been hit for `delay` seconds. Destroyed parts never come back.
 const REPAIR = { delay: 3, rate: 0.02 }; // rate = share of max HP per second
 
+// Ammunition: magazines are bigger than the listed base, and refill slowly during the fight.
+const AMMO = { mult: 3, refill: 40 }; // refill = seconds to go from empty to full
+
 const DIFFS = {
   easy:   { name: 'קל',    aim: 70, fire: 1.1, heat: 0.7,  agility: 0.6 },
   normal: { name: 'רגיל',  aim: 36, fire: 2, heat: 0.82, agility: 1 },
