@@ -138,7 +138,7 @@ const PALETTES = {
 // ---------- shared helpers ----------
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const rand = (a, b) => a + Math.random() * (b - a);
-const wrapAngle = (a) => { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; return a; };
+const wrapAngle = (a) => (Number.isFinite(a) ? a - TAU * Math.floor((a + Math.PI) / TAU) : 0);
 
 // 3D conversions from the 2D weapon numbers.
 const W3 = {

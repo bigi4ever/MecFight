@@ -518,10 +518,15 @@
     const dt = Math.min(0.033, Math.max(0.001, (now - last) / 1000));
     last = now;
     G.time += dt;
-    if (G.state !== 'paused' && G.player) update(dt);
-    renderer.render(scene, camera);
-    drawHud();
+    // Keep the loop alive: one bad frame must not freeze the whole game.
     requestAnimationFrame(frame);
+    try {
+      if (G.state !== 'paused' && G.player) update(dt);
+      renderer.render(scene, camera);
+      drawHud();
+    } catch (err) {
+      if (!G.errLogged) { G.errLogged = true; console.error(err); }
+    }
   }
 
   function resize() {
