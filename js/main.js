@@ -13,7 +13,7 @@
   renderer.outputEncoding = THREE.sRGBEncoding;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(62, 16 / 9, 0.5, 3000);
-  const world = new World(scene);
+  let world = new World(scene, MAPS.snow);
   const fx = new FX(scene, world);
   const ray = new THREE.Raycaster();
 
@@ -35,7 +35,7 @@
     shots: [], floaters: [], msgs: [], pending: [],
     aimYaw: 0, aimPitch: 0, aimPoint: new THREE.Vector3(), aimDist: Infinity, hover: null,
     shake: 0, endT: -1, hitMarker: 0, dmgFlash: 0, time: 0, stats: null,
-    sel: { chassis: 3, enemy: 'random', diff: 'normal' },
+    sel: { chassis: 3, enemy: 'random', diff: 'normal', map: 'snow' },
 
     msg(text, color) {
       this.msgs.push({ text, color: color || HUD_INK, life: 3.2 });
@@ -737,10 +737,22 @@
         G.sel[key] = b.dataset.v;
         $(id).querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
         if (key === 'enemy') setupMechs(false);
+        if (key === 'map') setMap(b.dataset.v);
       }));
     };
     seg('enemySeg', [['random', 'אקראי (משקל דומה)'], ...CHASSIS.map((c) => [c.id, c.name])], 'enemy');
     seg('diffSeg', Object.entries(DIFFS).map(([k, d]) => [k, d.name]), 'diff');
+    seg('mapSeg', MAP_KEYS.map((k) => [k, MAPS[k].name]), 'map');
+  }
+
+  // Swap the battlefield.
+  function setMap(id) {
+    clearShots();
+    world.dispose();
+    world = new World(scene, MAPS[id] || MAPS.snow);
+    G.world = world;
+    fx.world = world;
+    setupMechs(false);
   }
 
   // Touch controls.

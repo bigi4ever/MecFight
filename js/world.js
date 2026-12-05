@@ -1,4 +1,4 @@
-// MecFight 3D – the battlefield: snowy valley ringed by mountains, rocks and ruins for cover.
+// MecFight 3D – the battlefields: a valley ringed by mountains, with rocks, ruins and trees for cover.
 'use strict';
 
 // Work in linear colour so the sRGB output does not wash everything out.
@@ -33,22 +33,79 @@ const Noise = (() => {
   return { n2, fbm };
 })();
 
+// The maps. Each one is a set of colours, a land shape, cover and weather.
+const MAPS = {
+  snow: {
+    name: 'עמק מושלג',
+    sky: { top: '#5d7d9e', mid: '#b9c6d3', bg: '#aebdcc', fog: ['#b9c6d3', 260, 1250] },
+    hemi: ['#dce8f5', '#6f6a66', 0.75], sun: ['#fff1dc', 1.15],
+    ground: { a: '#eef3f7', b: '#c9d4de', rock: '#5c5f66', dirt: '#7a7068' },
+    land: { hills: 26, freq: 0.006, ridge: 190 },
+    cover: { buildings: 8, cap: '#eef3f7', concrete: '#8d877f', dark: '#4d4945', rocks: 70, rock: '#6c6e74' },
+    trees: { n: 340, style: 'pine', where: 0.48, body: '#2c4436', top: '#e9eef2', trunk: '#4a3a2e' },
+    air: { n: 1400, color: '#ffffff', size: 0.3, fall: 3.5, wind: 0, opacity: 0.85 },
+  },
+  desert: {
+    name: 'מדבר',
+    sky: { top: '#3f7fc0', mid: '#ead6b0', bg: '#e3cfa8', fog: ['#e6d2ac', 320, 1450] },
+    hemi: ['#fff3dc', '#9a7650', 0.8], sun: ['#fff0cf', 1.4],
+    ground: { a: '#e2c089', b: '#cfa268', rock: '#a0673f', dirt: '#b98652' },
+    land: { hills: 34, freq: 0.011, ridge: 150 },
+    cover: { buildings: 6, cap: '#d9bb88', concrete: '#c7a77a', dark: '#9b7a55', rocks: 55, rock: '#a8704a' },
+    trees: { n: 70, style: 'cactus', where: 0, body: '#4f7a3a', top: '#5e8c45', trunk: '#4a7036' },
+    air: { n: 700, color: '#ead3a4', size: 0.28, fall: 0.5, wind: 9, opacity: 0.55 },
+  },
+  forest: {
+    name: 'יער',
+    sky: { top: '#4b85c2', mid: '#cfe0e6', bg: '#c4d8dc', fog: ['#c2d6d0', 200, 1000] },
+    hemi: ['#e8f3e6', '#4d5a3a', 0.8], sun: ['#fff4dc', 1.2],
+    ground: { a: '#5f8c3f', b: '#4a7432', rock: '#6b6760', dirt: '#6e5a3c' },
+    land: { hills: 30, freq: 0.007, ridge: 170 },
+    cover: { buildings: 5, cap: '#5a7d3b', concrete: '#8a857a', dark: '#575249', rocks: 50, rock: '#77746c' },
+    trees: { n: 700, style: 'pine', where: 0.4, body: '#2f5a2c', top: '#3a6c35', trunk: '#4a3a2e' },
+    air: { n: 260, color: '#e3efb0', size: 0.18, fall: 0.6, wind: 1, opacity: 0.7 },
+  },
+  city: {
+    name: 'עיר הרוסה',
+    sky: { top: '#6f7a85', mid: '#b5afa4', bg: '#a8a39a', fog: ['#a7a297', 180, 1000] },
+    hemi: ['#d9d6cf', '#5a5650', 0.8], sun: ['#f3e6d0', 0.95],
+    ground: { a: '#7a766f', b: '#66625c', rock: '#55524d', dirt: '#8b7f6d' },
+    land: { hills: 7, freq: 0.006, ridge: 150 },
+    cover: { buildings: 34, cap: '#5d5953', concrete: '#8f8a82', dark: '#57534e', rocks: 60, rock: '#837d75' },
+    trees: { n: 45, style: 'dead', where: 0, body: '#4a3e33', top: '#4a3e33', trunk: '#3d332a' },
+    air: { n: 600, color: '#a59f96', size: 0.34, fall: 1.2, wind: 1.5, opacity: 0.7 },
+  },
+  volcano: {
+    name: 'הר געש',
+    sky: { top: '#24161a', mid: '#8a4630', bg: '#5a3226', fog: ['#5e3427', 150, 900] },
+    hemi: ['#ffb48c', '#2a1814', 0.7], sun: ['#ffb070', 1.0],
+    ground: { a: '#3e3835', b: '#2c2725', rock: '#1f1c1b', dirt: '#ff6a1e' },
+    land: { hills: 32, freq: 0.008, ridge: 230 },
+    cover: { buildings: 4, cap: '#2a2624', concrete: '#5a534e', dark: '#34302d', rocks: 85, rock: '#2f2b29' },
+    trees: { n: 40, style: 'dead', where: 0, body: '#1d1918', top: '#1d1918', trunk: '#171413' },
+    air: { n: 700, color: '#ff8a3a', size: 0.32, fall: -2.2, wind: 0.8, opacity: 0.9, glow: true },
+  },
+};
+const MAP_KEYS = Object.keys(MAPS);
+
 // Shape of the land: gentle hills in the valley, mountains beyond it.
-function rawHeight(x, z) {
+function rawHeight(x, z, land) {
   const r = Math.hypot(x, z);
   const flat = 0.45 + 0.55 * Math.min(1, r / 380);
-  const hills = (Noise.fbm(x * 0.006 + 10, z * 0.006 + 10, 4) - 0.5) * 26 * flat;
+  const hills = (Noise.fbm(x * land.freq + 10, z * land.freq + 10, 4) - 0.5) * land.hills * flat;
   let ridge = 0;
   if (r > WORLD.valley - 40) {
     const k = (r - (WORLD.valley - 40)) / 280;
-    ridge = Math.pow(k, 1.7) * 190 * (0.55 + 0.9 * Noise.fbm(x * 0.0045, z * 0.0045, 5));
+    ridge = Math.pow(k, 1.7) * land.ridge * (0.55 + 0.9 * Noise.fbm(x * 0.0045, z * 0.0045, 5));
   }
   return hills + ridge;
 }
 
 class World {
-  constructor(scene) {
+  constructor(scene, map) {
     this.scene = scene;
+    this.M = map || MAPS.snow;
+    const before = new Set(scene.children);
     this.blockers = [];   // meshes that stop shots
     this.boxes = [];      // { minX, maxX, minZ, maxZ, top } for movement
     this.rocks = [];      // { x, z, r, top }
@@ -57,24 +114,37 @@ class World {
     this.buildCover();
     this.buildTrees();
     this.buildSnow();
+    this.objs = scene.children.filter((o) => !before.has(o)); // everything this map added
+  }
+
+  // Take the whole map out of the scene before another one is built.
+  dispose() {
+    for (const o of this.objs) {
+      this.scene.remove(o);
+      o.traverse((c) => {
+        if (c.geometry) c.geometry.dispose();
+        if (c.material) (Array.isArray(c.material) ? c.material : [c.material]).forEach((m) => { if (m.map) m.map.dispose(); m.dispose(); });
+      });
+    }
+    this.objs = [];
   }
 
   buildSky() {
-    const sc = this.scene;
-    sc.background = new THREE.Color('#aebdcc');
-    sc.fog = new THREE.Fog('#b9c6d3', 260, 1250);
+    const sc = this.scene, M = this.M;
+    sc.background = new THREE.Color(M.sky.bg);
+    sc.fog = new THREE.Fog(...M.sky.fog);
     const geo = new THREE.SphereGeometry(1600, 32, 16);
     const mat = new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false,
-      uniforms: { top: { value: new THREE.Color('#5d7d9e') }, mid: { value: new THREE.Color('#b9c6d3') }, sun: { value: new THREE.Vector3(0.45, 0.35, -0.82).normalize() } },
+      uniforms: { top: { value: new THREE.Color(M.sky.top) }, mid: { value: new THREE.Color(M.sky.mid) }, sun: { value: new THREE.Vector3(0.45, 0.35, -0.82).normalize() } },
       vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
       fragmentShader: 'uniform vec3 top; uniform vec3 mid; uniform vec3 sun; varying vec3 vP; void main(){ float h = max(vP.y, 0.0); vec3 c = mix(mid, top, pow(h, 0.6)); float s = max(dot(vP, sun), 0.0); c += vec3(1.0,0.92,0.8) * (pow(s, 600.0) * 1.5 + pow(s, 12.0) * 0.25); gl_FragColor = linearToOutputTexel(vec4(c, 1.0)); }',
     });
     this.sky = new THREE.Mesh(geo, mat);
     sc.add(this.sky);
 
-    sc.add(new THREE.HemisphereLight('#dce8f5', '#6f6a66', 0.75));
-    const sun = new THREE.DirectionalLight('#fff1dc', 1.15);
+    sc.add(new THREE.HemisphereLight(...M.hemi));
+    const sun = new THREE.DirectionalLight(...M.sun);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     const c = sun.shadow.camera;
@@ -102,7 +172,7 @@ class World {
     this.grid = new Float32Array(n * n);
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i), z = pos.getZ(i);
-      const h = rawHeight(x, z);
+      const h = rawHeight(x, z, this.M.land);
       pos.setY(i, h);
       const gx = Math.round((x + size / 2) / size * seg), gz = Math.round((z + size / 2) / size * seg);
       this.grid[gz * n + gx] = h;
@@ -110,7 +180,8 @@ class World {
     geo.computeVertexNormals();
     const nor = geo.attributes.normal;
     const col = new Float32Array(pos.count * 3);
-    const snow = new THREE.Color('#eef3f7'), snowB = new THREE.Color('#c9d4de'), rock = new THREE.Color('#5c5f66'), dirt = new THREE.Color('#7a7068');
+    const GC = this.M.ground;
+    const snow = new THREE.Color(GC.a), snowB = new THREE.Color(GC.b), rock = new THREE.Color(GC.rock), dirt = new THREE.Color(GC.dirt);
     const c = new THREE.Color();
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i), z = pos.getZ(i), ny = nor.getY(i);
@@ -171,9 +242,10 @@ class World {
   buildCover() {
     let s = 99;
     const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
-    const concrete = new THREE.MeshStandardMaterial({ color: '#8d877f', roughness: 0.95 });
-    const dark = new THREE.MeshStandardMaterial({ color: '#4d4945', roughness: 0.95 });
-    const snowTop = new THREE.MeshLambertMaterial({ color: '#eef3f7' });
+    const C = this.M.cover;
+    const concrete = new THREE.MeshStandardMaterial({ color: C.concrete, roughness: 0.95 });
+    const dark = new THREE.MeshStandardMaterial({ color: C.dark, roughness: 0.95 });
+    const snowTop = new THREE.MeshLambertMaterial({ color: C.cap });
     const addBox = (x, z, w, h, d, mat, y0) => {
       const gy = y0 !== undefined ? y0 : Math.min(this.groundY(x - w / 2, z - d / 2), this.groundY(x + w / 2, z + d / 2), this.groundY(x, z)) - 1;
       const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
@@ -188,16 +260,26 @@ class World {
       return gy;
     };
     // Ruined buildings.
-    const spots = [[-150, 40], [170, -30], [40, 150], [-60, -140], [260, 160], [-280, -90], [110, -190], [-210, 210]];
+    let spots = [[-150, 40], [170, -30], [40, 150], [-60, -140], [260, 160], [-280, -90], [110, -190], [-210, 210]];
+    if (C.buildings > spots.length) {
+      // A ruined town: blocks along a street grid.
+      spots = [];
+      for (let gx = -340; gx <= 340; gx += 85) for (let gz = -340; gz <= 340; gz += 85) {
+        const x = gx + (R() - 0.5) * 30, z = gz + (R() - 0.5) * 30;
+        if (Math.hypot(x, z) < 400 && Math.abs(x) > 30 && this.safe(x, z, 26)) spots.push([x, z]);
+      }
+      spots = spots.slice(0, C.buildings);
+    } else spots = spots.slice(0, C.buildings);
+    const tall = C.buildings > 8 ? 2 : 1;
     for (const [x, z] of spots) {
-      const w = 16 + R() * 18, d = 14 + R() * 16, h = 10 + R() * 16;
+      const w = 16 + R() * 18, d = 14 + R() * 16, h = (10 + R() * 16) * (tall > 1 ? 0.8 + R() * 1.2 : 1);
       const gy = addBox(x, z, w, h, d, R() < 0.5 ? concrete : dark);
       if (R() < 0.7) addBox(x + (R() - 0.5) * w * 0.6, z + d / 2 + 5, w * 0.5, h * 0.45, 6, concrete, gy);
     }
     // Boulders.
-    const rockMat = new THREE.MeshStandardMaterial({ color: '#6c6e74', roughness: 1, flatShading: true });
+    const rockMat = new THREE.MeshStandardMaterial({ color: C.rock, roughness: 1, flatShading: true });
     const geo = new THREE.DodecahedronGeometry(1, 0);
-    for (let i = 0; i < 70; i++) {
+    for (let i = 0; i < C.rocks; i++) {
       const a = R() * Math.PI * 2, r = 40 + R() * 380;
       const x = Math.cos(a) * r, z = Math.sin(a) * r;
       const size = 2.5 + R() * 6;
@@ -219,19 +301,33 @@ class World {
   buildTrees() {
     let s = 7;
     const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    const T = this.M.trees;
     const pts = [];
-    for (let i = 0; i < 900 && pts.length < 340; i++) {
-      const a = R() * Math.PI * 2, r = 120 + R() * 560;
+    for (let i = 0; i < T.n * 4 && pts.length < T.n; i++) {
+      const a = R() * Math.PI * 2, r = (T.n > 400 ? 70 : 120) + R() * 560;
       const x = Math.cos(a) * r, z = Math.sin(a) * r;
-      if (Noise.fbm(x * 0.01 + 3, z * 0.01, 2) < 0.48) continue;
+      if (T.where && Noise.fbm(x * 0.01 + 3, z * 0.01, 2) < T.where) continue;
       if (!this.safe(x, z, 4)) continue;
       pts.push([x, z, 0.7 + R() * 0.8]);
     }
-    const cone = new THREE.ConeGeometry(3.2, 11, 7);
-    const cap = new THREE.ConeGeometry(1.9, 4.5, 7);
-    const trunk = new THREE.CylinderGeometry(0.4, 0.5, 3, 5);
-    const mk = (g, color) => new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial({ color }), pts.length);
-    const iC = mk(cone, '#2c4436'), iS = mk(cap, '#e9eef2'), iT = mk(trunk, '#4a3a2e');
+    // Three pieces per tree: body, top and trunk. A cactus or a dead tree reuses the same slots.
+    let cone, cap, trunk;
+    if (T.style === 'cactus') {
+      cone = new THREE.CylinderGeometry(1.0, 1.1, 11, 8);
+      cap = new THREE.SphereGeometry(1.02, 8, 6);
+      trunk = new THREE.CylinderGeometry(1.1, 1.15, 3, 8);
+    } else if (T.style === 'dead') {
+      cone = new THREE.ConeGeometry(0.6, 11, 5);
+      cap = new THREE.ConeGeometry(0.28, 3, 4);
+      trunk = new THREE.CylinderGeometry(0.45, 0.6, 3, 5);
+    } else {
+      cone = new THREE.ConeGeometry(3.2, 11, 7);
+      cap = new THREE.ConeGeometry(1.9, 4.5, 7);
+      trunk = new THREE.CylinderGeometry(0.4, 0.5, 3, 5);
+    }
+    const mk = (g, color) => new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial({ color }), Math.max(1, pts.length));
+    const iC = mk(cone, T.body), iS = mk(cap, T.top), iT = mk(trunk, T.trunk);
+    for (const im of [iC, iS, iT]) im.count = pts.length;
     this.treeMeshes = [iC, iS, iT];
     this.trees = pts.map(([x, z, k]) => ({ x, z, k, gy: this.groundY(x, z), hp: 6 * k, state: 'up', t: 0, q: new THREE.Quaternion(), axis: new THREE.Vector3() }));
     this.trees.forEach((t, i) => this.placeTree(i));
@@ -338,8 +434,10 @@ class World {
     return true;
   }
 
+  // Falling snow, blowing sand, ash or rising embers, depending on the map.
   buildSnow() {
-    const n = 1400;
+    const A = this.M.air;
+    const n = A.n;
     const geo = new THREE.BufferGeometry();
     const p = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { p[i * 3] = rand(-90, 90); p[i * 3 + 1] = rand(0, 60); p[i * 3 + 2] = rand(-90, 90); }
@@ -348,7 +446,10 @@ class World {
     const g = c.getContext('2d'); const r = g.createRadialGradient(16, 16, 0, 16, 16, 16);
     r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = r; g.fillRect(0, 0, 32, 32);
-    this.snow = new THREE.Points(geo, new THREE.PointsMaterial({ color: '#ffffff', size: 0.3, map: new THREE.CanvasTexture(c), transparent: true, opacity: 0.85, depthWrite: false }));
+    this.snow = new THREE.Points(geo, new THREE.PointsMaterial({
+      color: A.color, size: A.size, map: new THREE.CanvasTexture(c), transparent: true, opacity: A.opacity, depthWrite: false,
+      blending: A.glow ? THREE.AdditiveBlending : THREE.NormalBlending,
+    }));
     this.scene.add(this.snow);
   }
 
@@ -368,11 +469,14 @@ class World {
       if (t.t > 12) { t.state = 'gone'; this.placeTree(i); }
     }
     const p = this.snow.geometry.attributes.position;
+    const A = this.M.air;
     for (let i = 0; i < p.count; i++) {
-      let y = p.getY(i) - dt * 3.5;
-      if (y < 0) y += 60;
+      let y = p.getY(i) - dt * A.fall;
+      if (y < 0) y += 60; else if (y > 60) y -= 60;
       p.setY(i, y);
-      p.setX(i, p.getX(i) + Math.sin((y + i) * 0.3) * dt * 0.6);
+      let x = p.getX(i) + Math.sin((y + i) * 0.3) * dt * 0.6 + A.wind * dt;
+      if (x > 90) x -= 180;
+      p.setX(i, x);
     }
     p.needsUpdate = true;
     this.snow.position.set(center.x, center.y - 10, center.z);
