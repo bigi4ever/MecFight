@@ -463,8 +463,8 @@
 
   function updateAim(dt) {
     const m = G.player;
-    // On a computer turning the legs turns the view with them; on a phone the torso holds its aim.
-    if (!G.full) G.aimYaw += m.turned || 0;
+    // Turning the legs never moves the torso: it keeps pointing where the crosshair is
+    // (until it reaches the twist limit, where the legs drag it along).
     const sens = 0.0024;
     G.aimYaw -= lookDX * sens;
     G.aimPitch -= lookDY * sens;
