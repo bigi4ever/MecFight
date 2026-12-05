@@ -353,10 +353,32 @@
 
   // ---------- input ----------
   const keys = {};
-  const touch = { fwd: false, back: false, left: false, right: false, jet: false, fire: false, weapon: [] };
+  const touch = { jx: 0, jy: 0, jet: false, fire: false, weapon: [] };
   let mouseDown = false, lookDX = 0, lookDY = 0, locked = false, mouseIn = false;
   const mouse = { x: 0, y: 0 };
   let lastTouch = null;
+  // Touch: a finger on the left part of the screen drives the joystick, one on the right aims.
+  let stickId = null, aimId = null;
+  const stickC = { x: 0, y: 0 }, STICK_R = 52;
+  function stickHome() {
+    const r = cv.getBoundingClientRect();
+    stickC.x = Math.max(80, r.width * 0.13); stickC.y = r.height - Math.max(80, r.height * 0.24);
+    placeStick(0, 0);
+  }
+  function placeStick(dx, dy) {
+    const st = $('stick');
+    st.style.left = stickC.x + 'px'; st.style.top = stickC.y + 'px';
+    $('knob').style.transform = `translate(${dx}px, ${dy}px)`;
+    st.classList.toggle('on', stickId !== null);
+  }
+  function moveStick(e) {
+    const r = cv.getBoundingClientRect();
+    let dx = e.clientX - r.left - stickC.x, dy = e.clientY - r.top - stickC.y;
+    const d = Math.hypot(dx, dy);
+    if (d > STICK_R) { dx *= STICK_R / d; dy *= STICK_R / d; }
+    touch.jx = dx / STICK_R; touch.jy = dy / STICK_R;
+    placeStick(dx, dy);
+  }
 
   cv.addEventListener('click', () => {
     if (G.state === 'play' && !locked && cv.requestPointerLock) {
@@ -375,18 +397,40 @@
     const r = cv.getBoundingClientRect();
     mouse.x = (e.clientX - r.left) / r.width * 2 - 1;
     mouse.y = (e.clientY - r.top) / r.height * 2 - 1;
-    if (e.pointerType === 'touch' && lastTouch) {
-      lookDX += (e.clientX - lastTouch.x) * 2.2; lookDY += (e.clientY - lastTouch.y) * 2.2;
-      lastTouch = { x: e.clientX, y: e.clientY };
+    if (e.pointerType === 'touch') {
+      if (e.pointerId === stickId) moveStick(e);
+      else if (e.pointerId === aimId && lastTouch) {
+        lookDX += (e.clientX - lastTouch.x) * 2.2; lookDY += (e.clientY - lastTouch.y) * 2.2;
+        lastTouch = { x: e.clientX, y: e.clientY };
+      }
     }
   });
   cv.addEventListener('pointerenter', () => { mouseIn = true; });
   cv.addEventListener('pointerleave', () => { mouseIn = false; });
   cv.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'touch') { showTouch(); lastTouch = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); return; }
+    if (e.pointerType === 'touch') {
+      e.preventDefault();
+      if (!G.mobile) { G.mobile = true; setFull(G.state !== 'menu'); }
+      cv.setPointerCapture(e.pointerId);
+      const r = cv.getBoundingClientRect();
+      if (e.clientX - r.left < r.width * 0.45 && stickId === null) {
+        stickId = e.pointerId;
+        stickC.x = e.clientX - r.left; stickC.y = e.clientY - r.top; // the joystick appears under the thumb
+        moveStick(e);
+      } else if (aimId === null) {
+        aimId = e.pointerId;
+        lastTouch = { x: e.clientX, y: e.clientY };
+      }
+      return;
+    }
     if (e.button === 0) mouseDown = true;
   });
-  cv.addEventListener('pointerup', (e) => { if (e.pointerType === 'touch') lastTouch = null; });
+  const touchUp = (e) => {
+    if (e.pointerId === stickId) { stickId = null; touch.jx = touch.jy = 0; stickHome(); }
+    if (e.pointerId === aimId) { aimId = null; lastTouch = null; }
+  };
+  cv.addEventListener('pointerup', touchUp);
+  cv.addEventListener('pointercancel', touchUp);
   window.addEventListener('pointerup', () => { mouseDown = false; });
   cv.addEventListener('contextmenu', (e) => e.preventDefault());
 
@@ -408,8 +452,9 @@
 
   function playerInput() {
     const k = keys;
-    const throttle = (k.KeyW || k.ArrowUp || touch.fwd ? 1 : 0) - (k.KeyS || k.ArrowDown || touch.back ? 1 : 0);
-    const turn = (k.KeyA || k.ArrowLeft || touch.left ? 1 : 0) - (k.KeyD || k.ArrowRight || touch.right ? 1 : 0);
+    const dead = (v) => (Math.abs(v) < 0.18 ? 0 : (v - Math.sign(v) * 0.18) / 0.82);
+    const throttle = ((k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0)) || -dead(touch.jy);
+    const turn = ((k.KeyA || k.ArrowLeft ? 1 : 0) - (k.KeyD || k.ArrowRight ? 1 : 0)) || -dead(touch.jx);
     return { throttle, turn, jet: !!(k.Space || touch.jet) };
   }
 
@@ -511,7 +556,11 @@
     hctx.setTransform(1, 0, 0, 1, 0, 0);
     hctx.clearRect(0, 0, w, h);
     if (G.state === 'menu' || !G.player) return;
+    // Phone: HUD units follow the screen shape, a little larger so text stays readable.
+    VIEW_H = G.full ? 540 : 720;
+    VIEW_W = G.full ? Math.round(VIEW_H * w / h) : 1280;
     hctx.setTransform(w / VIEW_W, 0, 0, h / VIEW_H, 0, 0);
+    updateTouchWeapons();
     drawHUD3D(hctx, G, camera, G.time);
   }
 
@@ -544,6 +593,8 @@
   const overlays = ['menu', 'pause', 'over'];
   function show(id) {
     for (const o of overlays) $(o).classList.toggle('hidden', o !== id);
+    setFull(G.mobile && id !== 'menu');
+    if (G.full) $('touch').classList.toggle('hidden', !!id); // no controls over a menu
     $('stage').classList.toggle('playing', id === null);
   }
 
@@ -581,7 +632,8 @@
     show(null);
     buildTouchWeapons();
     if (window.innerWidth <= 760) $('stage').scrollIntoView({ block: 'start' });
-    const tip = $('touch').classList.contains('hidden') ? 'לחץ על הזירה כדי לנעול את העכבר' : 'גרור על הזירה כדי לכוון';
+    if (G.mobile) goFullscreen();
+    const tip = G.mobile ? 'אגודל שמאל זז, אגודל ימין מכוון' : 'לחץ על הזירה כדי לנעול את העכבר';
     G.msg(`הקרב התחיל! מולך: ${G.enemy.c.name} (${G.enemy.c.cls}). ${tip}`, HUD_INK);
   }
 
@@ -594,6 +646,7 @@
 
   function toMenu() {
     G.state = 'menu';
+    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
     if (locked && document.exitPointerLock) document.exitPointerLock();
     setupMechs(false);
     show('menu');
@@ -687,7 +740,31 @@
   }
 
   // Touch controls.
-  function showTouch() { $('touch').classList.remove('hidden'); }
+  // Phone mode: the arena fills the screen and the controls sit on top of it.
+  function setFull(on) {
+    G.full = !!on;
+    document.body.classList.toggle('full', G.full);
+    $('touch').classList.toggle('hidden', !G.full);
+    if (G.full) requestAnimationFrame(() => { resize(); stickHome(); });
+    else requestAnimationFrame(resize);
+  }
+  function goFullscreen() {
+    const el = document.documentElement;
+    try {
+      const p = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : null;
+      const lock = () => { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); };
+      if (p && p.then) p.then(lock).catch(() => {}); else lock();
+    } catch (e) { /* the page still fills the window */ }
+  }
+  function updateTouchWeapons() {
+    if (!G.full || !G.player) return;
+    $('touchWeapons').querySelectorAll('button').forEach((b) => {
+      const w = G.player.weapons[+b.dataset.w];
+      if (!w) return;
+      b.classList.toggle('dead', !w.alive || w.ammo <= 0);
+      b.style.setProperty('--cd', w.alive ? clamp(w.cd / w.def.cd, 0, 1).toFixed(2) : 0);
+    });
+  }
   function bindHold(el, on, off) {
     el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.setPointerCapture(e.pointerId); on(); el.classList.add('down'); });
     const up = () => { off(); el.classList.remove('down'); };
@@ -702,7 +779,7 @@
   function buildTouchWeapons() {
     const box = $('touchWeapons');
     touch.weapon = [];
-    box.innerHTML = G.player.weapons.map((w, i) => `<button data-w="${i}">${i + 1} ${w.def.name}</button>`).join('');
+    box.innerHTML = G.player.weapons.map((w, i) => `<button class="tb" data-w="${i}" aria-label="${w.def.name}"><b>${i + 1}</b>${w.def.name.split(' ')[0]}</button>`).join('');
     box.querySelectorAll('button').forEach((b) => {
       const i = +b.dataset.w;
       bindHold(b, () => { touch.weapon[i] = true; }, () => { touch.weapon[i] = false; });
@@ -716,7 +793,8 @@
   $('quitBtn').addEventListener('click', toMenu);
   $('pauseBtn').addEventListener('click', togglePause);
   $('soundBtn').addEventListener('click', toggleSound);
-  if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) showTouch();
+  G.mobile = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+  window.addEventListener('resize', () => { if (G.full) stickHome(); });
 
   buildMenu();
   setupMechs(false);

@@ -1,8 +1,8 @@
 // MecFight – game data: arena, weapons, chassis, body layout.
 'use strict';
 
-const VIEW_W = 1280;
-const VIEW_H = 720;
+let VIEW_W = 1280; // HUD units; on a full-screen phone these follow the screen shape
+let VIEW_H = 720;
 const GROUND_Y = 600;
 const GRAVITY = 1800;
 const JET_FORCE = 3300;

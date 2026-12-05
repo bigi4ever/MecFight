@@ -2,12 +2,12 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MecFight</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=7">
+<link rel="stylesheet" href="css/style.css?v=8">
 </head>
 <body>
 <header class="top">
@@ -21,6 +21,20 @@
   <div class="stage" id="stage">
     <canvas id="game" aria-label="זירת הקרב"></canvas>
     <canvas id="hud" aria-hidden="true"></canvas>
+
+    <!-- Touch controls drawn over the arena: joystick on the left, aim by dragging on the right. -->
+    <div class="touch hidden" id="touch">
+      <div class="stick" id="stick"><div class="knob" id="knob"></div></div>
+      <button class="tb pause" id="pauseBtn" aria-label="השהיה">❚❚</button>
+      <div class="tbtns" dir="ltr">
+        <div class="wpn" id="touchWeapons"></div>
+        <div class="tmain">
+          <button class="tb jet" data-k="jet">סילון</button>
+          <button class="tb fire" data-k="fire">אש</button>
+        </div>
+      </div>
+      <div class="rotmsg">מומלץ לסובב את הטלפון לרוחב</div>
+    </div>
 
     <div class="overlay" id="menu">
       <div class="menu">
@@ -58,20 +72,6 @@
   </div>
 
   <p class="rotate">טיפ: בטלפון המשחק נוח יותר כשמסובבים את המסך לרוחב.</p>
-  <div class="touch hidden" id="touch" dir="ltr">
-    <div class="pad dpad">
-      <button data-k="left" aria-label="פנייה שמאלה">⟲</button>
-      <button data-k="fwd" aria-label="קדימה">▲</button>
-      <button data-k="back" aria-label="אחורה">▼</button>
-      <button data-k="right" aria-label="פנייה ימינה">⟳</button>
-    </div>
-    <div class="wpn" id="touchWeapons" dir="rtl"></div>
-    <div class="pad">
-      <button data-k="jet">סילון</button>
-      <button id="pauseBtn" aria-label="השהיה">❚❚</button>
-      <button data-k="fire" class="fire">אש</button>
-    </div>
-  </div>
 
   <section class="help">
     <div>
@@ -83,7 +83,7 @@
         <li><kbd>רווח</kbd> (להחזיק): מנועי סילון – מרימים ודוחפים קדימה (או אחורה בנסיעה לאחור)</li>
         <li>לחיצה שמאלית (להחזיק): ירי מכל הנשקים · <kbd>1</kbd>–<kbd>5</kbd>: נשק בודד</li>
         <li><kbd>P</kbd> השהיה · <kbd>M</kbd> צליל</li>
-        <li>במסך מגע: גוררים על הזירה כדי לכוון, והכפתורים מתחת לזירה מזיזים ויורים</li>
+        <li>בטלפון: המשחק במסך מלא. אגודל שמאל על הג׳ויסטיק מזיז את הרובוט, אגודל ימין גורר על המסך ומסובב את הגו והכוונת</li>
       </ul>
     </div>
     <div>
@@ -102,14 +102,14 @@
   </section>
 </main>
 
-<script src="js/vendor/three.min.js?v=7"></script>
-<script src="js/config.js?v=7"></script>
-<script src="js/audio.js?v=7"></script>
-<script src="js/world.js?v=7"></script>
-<script src="js/fx.js?v=7"></script>
-<script src="js/mech3d.js?v=7"></script>
-<script src="js/ai3d.js?v=7"></script>
-<script src="js/hud.js?v=7"></script>
-<script src="js/main.js?v=7"></script>
+<script src="js/vendor/three.min.js?v=8"></script>
+<script src="js/config.js?v=8"></script>
+<script src="js/audio.js?v=8"></script>
+<script src="js/world.js?v=8"></script>
+<script src="js/fx.js?v=8"></script>
+<script src="js/mech3d.js?v=8"></script>
+<script src="js/ai3d.js?v=8"></script>
+<script src="js/hud.js?v=8"></script>
+<script src="js/main.js?v=8"></script>
 </body>
 </html>

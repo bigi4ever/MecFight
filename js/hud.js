@@ -179,7 +179,7 @@ function drawReticle(ctx, g, cam) {
 }
 
 function drawPlayerPanel(ctx, g) {
-  const m = g.player, x = 14, y = VIEW_H - 176, W = 330, H = 162;
+  const m = g.player, x = 14, y = g.full ? 14 : VIEW_H - 176, W = 330, H = 162;
   panel(ctx, x, y, W, H);
   drawDoll(ctx, m, x + 62, y + 148, 0.66, 1);
   const R = x + W - 14, L = x + 128;
@@ -330,7 +330,7 @@ function drawHUD3D(ctx, g, cam, t) {
   drawCompass(ctx, g);
   drawTargetPanel(ctx, g);
   drawPlayerPanel(ctx, g);
-  drawWeapons(ctx, g);
+  if (!g.full) drawWeapons(ctx, g); // on a phone the round weapon buttons show this
   drawRadar(ctx, g);
   drawMessages(ctx, g, t);
   if (g.state === 'play' && g.player.alive && g.enemy.alive) drawReticle(ctx, g, cam);
