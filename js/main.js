@@ -382,11 +382,14 @@
     placeStick(dx, dy);
   }
 
-  cv.addEventListener('click', () => {
-    if (G.state === 'play' && !locked && cv.requestPointerLock) {
-      try { const p = cv.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* steering mode instead */ }
-    }
-  });
+  // Lock the mouse to the game. Steering by cursor position is only a fallback for browsers that refuse.
+  let lockFailed = false;
+  function lockMouse() {
+    if (G.mobile || locked || !cv.requestPointerLock) return;
+    try { const p = cv.requestPointerLock(); if (p && p.catch) p.catch(() => { lockFailed = true; }); } catch (e) { lockFailed = true; }
+  }
+  document.addEventListener('pointerlockerror', () => { lockFailed = true; });
+  cv.addEventListener('click', () => { if (G.state === 'play') lockMouse(); });
   document.addEventListener('pointerlockchange', () => {
     const was = locked;
     locked = document.pointerLockElement === cv;
@@ -475,7 +478,7 @@
     G.aimPitch -= lookDY * sens;
     lookDX = lookDY = 0;
     // Without pointer lock: steer by holding the mouse away from the centre.
-    if (!locked && mouseIn && !G.full && G.state === 'play') {
+    if (!locked && lockFailed && mouseIn && !G.mobile && G.state === 'play') {
       const dz = 0.1;
       const ex = Math.abs(mouse.x) > dz ? (mouse.x - Math.sign(mouse.x) * dz) : 0;
       const ey = Math.abs(mouse.y) > dz ? (mouse.y - Math.sign(mouse.y) * dz) : 0;
@@ -645,8 +648,8 @@
     show(null);
     buildTouchWeapons();
     if (window.innerWidth <= 760) $('stage').scrollIntoView({ block: 'start' });
-    if (G.mobile) goFullscreen();
-    const tip = G.mobile ? 'אגודל שמאל זז, אגודל ימין מכוון' : 'לחץ על הזירה כדי לנעול את העכבר';
+    if (G.mobile) goFullscreen(); else lockMouse();
+    const tip = G.mobile ? 'אגודל שמאל זז, אגודל ימין מכוון' : 'הזז את העכבר כדי לכוון (אם הוא לא ננעל, לחץ על הזירה)';
     G.msg(`הקרב התחיל! מולך: ${G.enemy.c.name} (${G.enemy.c.cls}). ${tip}`, HUD_INK);
   }
 
@@ -654,7 +657,7 @@
     if (G.state === 'play') {
       G.state = 'paused'; show('pause');
       if (locked && document.exitPointerLock) document.exitPointerLock();
-    } else if (G.state === 'paused') { G.state = 'play'; show(null); last = performance.now(); }
+    } else if (G.state === 'paused') { G.state = 'play'; show(null); last = performance.now(); lockMouse(); }
   }
 
   function toMenu() {
